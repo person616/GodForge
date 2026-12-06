@@ -261,7 +261,7 @@ button:focus-visible,[data-tip]:focus-visible,select:focus-visible,input:focus-v
     <div class="chip num peace" id="warChip" data-tip="Global war status"></div>
   </div>
   <div class="row" style="gap:6px;margin-left:4px">
-    <button class="ibtn" id="kingBtn" data-tip="Kingdoms, kings & diplomacy" data-key="K"></button>
+    <button class="ibtn" id="kingBtn" data-tip="Societies, wars & diplomacy" data-key="K"></button>
     <button class="ibtn hide-sm" id="logBtn" data-tip="Chronicle" data-key="L"></button>
     <button class="ibtn" id="shotBtn" data-tip="Save screenshot" data-key="F"></button>
     <button class="ibtn on" id="sndBtn" data-tip="Sound on / off" data-key="M"></button>
@@ -309,7 +309,7 @@ button:focus-visible,[data-tip]:focus-visible,select:focus-visible,input:focus-v
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0">
     <div class="helpCol"><h4 style="color:var(--green)"><span data-i="sprout"></span>CREATE</h4><p>Paint seas, forests, mountains. Plant trees, seed ore, call rain. Land is destiny.</p></div>
-    <div class="helpCol"><h4 style="color:var(--cyan)"><span data-i="users"></span>CIVILIZE</h4><p>Drop Humans, Orcs, Elves, Dwarves. They settle, build roads &amp; <b style="color:var(--cyan)">harbors</b>, raise armies and evolve <b style="color:var(--gold2)">governments</b> — tribal bands, monarchies, holy states, empires, councils, merchant republics, republics — led by aging rulers who are succeeded. Lifespans, wealth and gathered resources advance each realm through <b style="color:var(--cyan)">four eras</b> (Tribal → Modern). Realms <b style="color:var(--gold2)">trade by land, sea and air</b> — caravans, merchant ships, cargo airships — and sail to colonize far shores. Modern jets strafe and drop bombs.</p></div>
+    <div class="helpCol"><h4 style="color:var(--cyan)"><span data-i="users"></span>CIVILIZE</h4><p>Drop Humans, Orcs, Elves, Dwarves. Each separate drop founds an independent society, even among the same race. Societies settle, build roads &amp; <b style="color:var(--cyan)">harbors</b>, raise armies and evolve <b style="color:var(--gold2)">governments</b> — tribal bands, monarchies, holy states, empires, councils, merchant republics, republics — led by aging rulers who are succeeded. They trade, form alliances and wage wars with other societies of any race. Lifespans, wealth and gathered resources advance each society through <b style="color:var(--cyan)">four eras</b> (Tribal → Modern). Modern jets strafe and drop bombs.</p></div>
     <div class="helpCol"><h4 style="color:var(--violet)"><span data-i="sparkles"></span>DIVINE</h4><p>Heal, bless, <b style="color:var(--violet)">curse</b> and <b style="color:var(--cyan)">smite</b>. Call storms and wildfire. Wars glow red; alliances glow green.</p></div>
     <div class="helpCol"><h4 style="color:var(--amber)"><span data-i="flame"></span>DISASTERS</h4><p>Tornadoes, earthquakes, tsunamis, meteors, volcanoes and <b style="color:#a8f04a">plague</b> — a full WorldBox-style arsenal.</p></div>
     <div class="helpCol"><h4 style="color:var(--magenta)"><span data-i="paw"></span>CREATURES</h4><p>Deer & sheep herds, wolf packs, territorial bears. Zombies <b style="color:#a3e635">infect</b> their victims; demons burn; dragons circle.</p></div>
@@ -1061,7 +1061,8 @@ function destinyName(k){return DESTINY_NAMES[clamp(k&&k.destiny|0,0,3)]}
 function createKingdom(sp,colorOverride){const used=G.kingdoms.map(k=>k.name);let name=pick(SPECIES[sp].kn),n=2;
 while(used.includes(name))name=pick(SPECIES[sp].kn)+" "+n++;
 const bl=pickBelief(sp),gl=pickGoal(sp);
-const k={id:G.kingdoms.length,name,sp,color:colorOverride||SPECIES[sp].color,agg:SPECIES[sp].agg*RR(.85,1.2),rel:{},wars:new Set(),cas:0,alive:true,founded:G.time,kingId:null,reigns:0,techEra:0,knowledge:0,religion:null,gov:"tribal",govT:0,wealth:0,
+const sameRace=G.kingdoms.filter(k=>k.sp===sp).length,color=colorOverride||(sameRace?hexHsl(SPECIES[sp].color,sameRace*47):SPECIES[sp].color);
+const k={id:G.kingdoms.length,name,sp,color,agg:SPECIES[sp].agg*RR(.85,1.2),rel:{},wars:new Set(),cas:0,alive:true,founded:G.time,kingId:null,reigns:0,techEra:0,knowledge:0,religion:null,gov:"tribal",govT:0,wealth:0,
  beliefId:bl.id,goal:gl,drive:6+RI(20),power:0,peakPower:0,destiny:0,mods:null};
 G.kingdoms.push(k);k.mods=civMods(k);
 for(const o of G.kingdoms){if(o===k||!o.alive)continue;
@@ -2080,14 +2081,14 @@ function validateCtrl(){const alive=id=>id!=null&&G.kingdoms[id]&&G.kingdoms[id]
 if(!alive(G.ctrl.a))G.ctrl.a=(G.kingdoms.find(k=>k.alive)||{}).id??null;
 if(!alive(G.ctrl.b)||G.ctrl.b===G.ctrl.a){const o=G.kingdoms.find(k=>k.alive&&k.id!==G.ctrl.a);G.ctrl.b=o?o.id:null}}
 function renderControl(){validateCtrl();const ks=G.kingdoms.filter(k=>k.alive),
-opts=sel=>ks.map(k=>`<option value="${k.id}" ${k.id===sel?"selected":""}>${k.name} · ${SPECIES[k.sp].label}</option>`).join(""),
+opts=sel=>ks.map(k=>`<option value="${k.id}" ${k.id===sel?"selected":""}>${k.name} · ${SPECIES[k.sp].label} Society</option>`).join(""),
 ka=G.ctrl.a!=null?G.kingdoms[G.ctrl.a]:null,kb=G.ctrl.b!=null?G.kingdoms[G.ctrl.b]:null,valid=ka&&kb&&ka!==kb,
 atWar=valid&&ka.wars.has(kb.id),allied=valid&&getRel(ka,kb)>65,top=G.undo[G.undo.length-1],kgA=ka?getKing(ka):null,kgB=kb?getKing(kb):null;
 $("controlPanel").innerHTML=`<div class="ctlGrid"><div>
-<div class="ctlSec">DIVINE DIPLOMACY — CHOOSE TWO REALMS</div>
-<div class="kpick"><span class="slot">A</span><span class="kdot" style="background:${ka?ka.color:"#555"};color:${ka?ka.color:"#555"}"></span><select data-csel="a">${opts(G.ctrl.a)}</select><button class="ibtn" data-cact="pickA" data-tip="Pick kingdom A on the map" style="width:28px;height:28px">${svg("target")}</button></div>
+<div class="ctlSec">DIVINE DIPLOMACY — CHOOSE TWO SOCIETIES</div>
+<div class="kpick"><span class="slot">A</span><span class="kdot" style="background:${ka?ka.color:"#555"};color:${ka?ka.color:"#555"}"></span><select data-csel="a">${opts(G.ctrl.a)}</select><button class="ibtn" data-cact="pickA" data-tip="Pick society A on the map" style="width:28px;height:28px">${svg("target")}</button></div>
 ${kgA?`<div style="font-size:10px;color:var(--gold2);margin:-2px 0 6px 22px">👑 ${kgA.name} · age <span id="ctlAgeA">${Math.floor(kingAge(kgA))}</span>${kgA.idea?` · 💡 ${kgA.idea.short||kgA.idea.name}`:""}</div><div style="font-size:9.5px;color:var(--dim);margin:-4px 0 6px 22px">✧ ${beliefOf(ka).short} · 🎯 ${goalOf(ka)?goalOf(ka).name:"—"} · 🌅 ${destinyName(ka)}</div>`:`<div style="font-size:10px;color:var(--dim);margin:-2px 0 6px 22px">interregnum</div>`}
-<div class="kpick"><span class="slot">B</span><span class="kdot" style="background:${kb?kb.color:"#555"};color:${kb?kb.color:"#555"}"></span><select data-csel="b">${opts(G.ctrl.b)}</select><button class="ibtn" data-cact="pickB" data-tip="Pick kingdom B on the map" style="width:28px;height:28px">${svg("target")}</button></div>
+<div class="kpick"><span class="slot">B</span><span class="kdot" style="background:${kb?kb.color:"#555"};color:${kb?kb.color:"#555"}"></span><select data-csel="b">${opts(G.ctrl.b)}</select><button class="ibtn" data-cact="pickB" data-tip="Pick society B on the map" style="width:28px;height:28px">${svg("target")}</button></div>
 ${kgB?`<div style="font-size:10px;color:var(--gold2);margin:-2px 0 6px 22px">👑 ${kgB.name} · age <span id="ctlAgeB">${Math.floor(kingAge(kgB))}</span>${kgB.idea?` · 💡 ${kgB.idea.short||kgB.idea.name}`:""}</div><div style="font-size:9.5px;color:var(--dim);margin:-4px 0 6px 22px">✧ ${beliefOf(kb).short} · 🎯 ${goalOf(kb)?goalOf(kb).name:"—"} · 🌅 ${destinyName(kb)}</div>`:`<div style="font-size:10px;color:var(--dim);margin:-2px 0 6px 22px">interregnum</div>`}
 <div class="ctlBtns"><button class="abtn danger" data-cact="war" ${!valid||atWar?"disabled":""}>${svg("sword")} Force War</button>
 <button class="abtn" data-cact="ally" ${!valid||allied?"disabled":""} style="border-color:rgba(94,224,138,.4)">${svg("sparkles")} Force Alliance</button>
@@ -2105,13 +2106,13 @@ function updateCtlLive(){const y=$("ctlYearTxt");if(y)y.textContent=`TIME — YE
 const ka=G.ctrl.a!=null?G.kingdoms[G.ctrl.a]:null,kb=G.ctrl.b!=null?G.kingdoms[G.ctrl.b]:null;
 const a=$("ctlAgeA"),b=$("ctlAgeB");if(a&&ka){const kg=getKing(ka);if(kg)a.textContent=Math.floor(kingAge(kg))}if(b&&kb){const kg=getKing(kb);if(kg)b.textContent=Math.floor(kingAge(kg))}
 const st=$("ctlStatusTxt");if(st){const valid=ka&&kb&&ka!==kb,atWar=valid&&ka.wars.has(kb.id),allied=valid&&getRel(ka,kb)>65;
-st.innerHTML=`${valid?`Relations: <b class="num" style="color:${atWar?"var(--red)":allied?"var(--green)":"var(--gold2)"}">${Math.round(getRel(ka,kb))}</b> · ${atWar?"AT WAR":allied?"ALLIED":"neutral"}`:"Choose two living realms."} · ${G.wars.length} war${G.wars.length===1?"":"s"} · ${G.kingdoms.filter(k=>k.alive).length} realms`}}
+st.innerHTML=`${valid?`Relations: <b class="num" style="color:${atWar?"var(--red)":allied?"var(--green)":"var(--gold2)"}">${Math.round(getRel(ka,kb))}</b> · ${atWar?"AT WAR":allied?"ALLIED":"neutral"}`:"Choose two living societies."} · ${G.wars.length} war${G.wars.length===1?"":"s"} · ${G.kingdoms.filter(k=>k.alive).length} societies`}}
 function bindControl(){const p=$("controlPanel");
 p.addEventListener("change",e=>{const s=e.target.closest("[data-csel]");if(!s)return;G.ctrl[s.dataset.csel]=+s.value;validateCtrl();renderControl();AU.click()});
 p.addEventListener("pointerleave",()=>{if(G.ctlDirty&&G.tab==="control")renderControl()});
 p.addEventListener("click",e=>{const b=e.target.closest("[data-cact]");if(!b||b.disabled)return;AU.ensure();AU.click();const act=b.dataset.cact,
 ka=G.ctrl.a!=null?G.kingdoms[G.ctrl.a]:null,kb=G.ctrl.b!=null?G.kingdoms[G.ctrl.b]:null;
-if(act==="pickA"||act==="pickB"){G.pickSlot=act==="pickA"?"a":"b";G.tool="pick";toast("target",`Click a realm's lands to choose Kingdom ${G.pickSlot.toUpperCase()}.`,"var(--cyan)");updateHint();return}
+if(act==="pickA"||act==="pickB"){G.pickSlot=act==="pickA"?"a":"b";G.tool="pick";toast("target",`Click a society's lands to choose Society ${G.pickSlot.toUpperCase()}.`,"var(--cyan)");updateHint();return}
 if(act==="skip1"){skipYears(1);return}if(act==="skip10"){skipYears(10);return}if(act==="undo"){undoLast();return}
 if(act==="dissolveA"||act==="dissolveB"){const k=act==="dissolveA"?ka:kb;if(!k)return;pushUndo(`Before unmaking ${k.name}`);dissolveKingdom(k);validateCtrl();renderControl();renderSide();return}
 if(!ka||!kb||ka===kb)return;
@@ -2132,9 +2133,9 @@ const TOOLS=[
 {id:"stone",tab:"create",name:"Stone",icon:"rock",c:"#9ba1af",brush:1,desc:"Raise rocky ground."},{id:"mount",tab:"create",name:"Mountain",icon:"mount",c:"#c3cddd",brush:1,desc:"Thrust up impassable peaks."},
 {id:"trees",tab:"create",name:"Plant",icon:"tree",c:"#58c06a",brush:1,desc:"Plant trees on grassland."},{id:"ore",tab:"create",name:"Ore",icon:"gem",c:"#7fd4ff",brush:1,desc:"Seed mineral deposits on stone."},
 {id:"rain",tab:"create",name:"Rain",icon:"rain",c:"#7fd4ff",brush:1,desc:"Quench fires, green the land."},
-{id:"human",tab:"civ",name:"Humans",icon:"human",c:SPECIES.human.color,spawn:1,settle:1,desc:"Drop human settlers."},{id:"orc",tab:"civ",name:"Orcs",icon:"axe",c:SPECIES.orc.color,spawn:1,settle:1,desc:"Drop orc settlers."},
-{id:"elf",tab:"civ",name:"Elves",icon:"bow",c:SPECIES.elf.color,spawn:1,settle:1,desc:"Drop elven settlers."},{id:"dwarf",tab:"civ",name:"Dwarves",icon:"hammer",c:SPECIES.dwarf.color,spawn:1,settle:1,desc:"Drop dwarven settlers."},
-{id:"village",tab:"civ",name:"Village",icon:"home",c:"#f2c14e",once:1,desc:"Found a village of the last chosen people."},
+{id:"human",tab:"civ",name:"Humans",icon:"human",c:SPECIES.human.color,spawn:1,settle:1,desc:"Found an independent human society. Repeated drops create separate societies."},{id:"orc",tab:"civ",name:"Orcs",icon:"axe",c:SPECIES.orc.color,spawn:1,settle:1,desc:"Found an independent orc society. Repeated drops create separate societies."},
+{id:"elf",tab:"civ",name:"Elves",icon:"bow",c:SPECIES.elf.color,spawn:1,settle:1,desc:"Found an independent elf society. Repeated drops create separate societies."},{id:"dwarf",tab:"civ",name:"Dwarves",icon:"hammer",c:SPECIES.dwarf.color,spawn:1,settle:1,desc:"Found an independent dwarf society. Repeated drops create separate societies."},
+{id:"village",tab:"civ",name:"Village",icon:"home",c:"#f2c14e",once:1,desc:"Found an independent society of the last chosen people."},
 {id:"heal",tab:"power",name:"Heal",icon:"heal",c:"#6cf0a0",brush:1,desc:"Restore health, cure plague & cleanse ash."},{id:"bless",tab:"power",name:"Bless",icon:"sparkles",c:"#ffd76a",brush:1,desc:"Buff speed & strength, +food, +happiness."},
 {id:"curse",tab:"power",name:"Curse",icon:"curse",c:"#b78bff",brush:1,desc:"Weaken & slow mortals in the brush."},{id:"smite",tab:"power",name:"Smite",icon:"smite",c:"#8fe0ff",once:1,desc:"Finger of god — a single devastating bolt."},
 {id:"bolt",tab:"power",name:"Storm",icon:"zap",c:"#8fe0ff",brush:1,desc:"Lightning storm."},{id:"fire",tab:"power",name:"Wildfire",icon:"flame",c:"#ff9a3c",brush:1,desc:"Ignite the land."},
@@ -2159,7 +2160,7 @@ if(id==="inspect"){if(first)inspectAt(wx,wy);return}if(id==="pan")return;
 if(id==="pick"){if(!first)return;const tx=(wx/T)|0,ty=(wy/T)|0;let k=null;
 if(inB(tx,ty)){const c=G.claim[idx(tx,ty)];if(c&&G.kingdoms[c-1]&&G.kingdoms[c-1].alive)k=G.kingdoms[c-1]}
 if(!k){const vid=nearVillage(tx,ty,12);if(vid>=0)k=G.kingdoms[getVillage(vid).k]}
-if(k){G.ctrl[G.pickSlot]=k.id;validateCtrl();toast("crown",`Kingdom ${G.pickSlot.toUpperCase()} = ${k.name}`,"var(--cyan)");G.pickSlot=null;G.tool="inspect";G.ctlDirty=true;if(G.tab==="control")renderControl();updateHint();AU.click()}
+if(k){G.ctrl[G.pickSlot]=k.id;validateCtrl();toast("crown",`Society ${G.pickSlot.toUpperCase()} = ${k.name}`,"var(--cyan)");G.pickSlot=null;G.tool="inspect";G.ctlDirty=true;if(G.tab==="control")renderControl();updateHint();AU.click()}
 else toast("target","No realm holds these lands.","var(--amber)");return}
 if(!td)return;
 if(td.once&&!first)return;
@@ -2176,13 +2177,11 @@ case"mount":paintEach((x,y)=>{const d=Math.sqrt((x-tx)**2+(y-ty)**2);setTile(x,y
 case"trees":paintEach((x,y,i)=>{if(G.tiles[i]===TT.GRASS&&R()<.8&&!G.structs.has(i))setTile(x,y,TT.FOREST)});AU.paint();break;
 case"ore":paintEach((x,y,i)=>{if(G.tiles[i]===TT.STONE&&!G.structs.has(i)&&G.ores.length<220&&R()<.5){const o={x,y,amt:20+RI(20),sub:R()<.14?"gold":R()<.1?"gem":"iron"};G.ores.push(o);G.structs.set(i,{type:"ore",x,y,k:-1,ore:o});dirtyS(i)}});AU.paint();break;
 case"rain":G.effects.push({type:"rain",x:wx,y:wy,r:Math.max(4,r),t:0,dur:2.6,next:0});AU.fire();break;
-case"human":case"orc":case"elf":case"dwarf":{G.lastSpecies=id;const n=Math.min(6,1+Math.floor(r/2));let k=null;
-for(const kk of G.kingdoms)if(kk.sp===id&&kk.alive){k=kk;break}if(!k)k=createKingdom(id);
+case"human":case"orc":case"elf":case"dwarf":{G.lastSpecies=id;const n=Math.min(6,1+Math.floor(r/2));if(G.units.length>=S.cap){toast("users","The world is full — raise the entity cap in Settings.","var(--amber)");break}const k=createKingdom(id);
 const gid=G.nextId++;G.groups[gid]={site:null};let made=0;
 for(let i=0;i<n;i++){const u=spawnUnit(id,k,wx+RR(-r*T,r*T),wy+RR(-r*T,r*T),"settler",null);if(u){u.group=gid;made++;burst(u.x,u.y,"gold",3,20)}}
 if(made){AU.spawn();updateHint()}else toast("users","The world is full — raise the entity cap in Settings.","var(--amber)");break}
-case"village":{let k=null;for(const kk of G.kingdoms)if(kk.sp===G.lastSpecies&&kk.alive){k=kk;break}if(!k)k=createKingdom(G.lastSpecies);
-const site=walkNear(tx,ty,4);if(site&&nearVillage(site.x,site.y,8)<0){const v=foundVillage(site.x,site.y,k);
+case"village":{const site=walkNear(tx,ty,4);if(site&&suitable(site.x,site.y)&&nearVillage(site.x,site.y,8)<0){const k=createKingdom(G.lastSpecies),v=foundVillage(site.x,site.y,k);
 if(v){for(let i=0;i<5;i++)spawnUnit(G.lastSpecies,k,v.x*T+RR(-12,12),v.y*T+RR(-12,12),i<1?"builder":"gatherer",v.id);v.pop=6}else toast("home","No room for a village here.","var(--amber)")}
 else toast("home","Too close to another village, or bad ground.","var(--amber)");break}
 case"wild":case"deer":for(let i=0;i<3;i++)if(G.deer.length<160)G.deer.push({type:"deer",x:wx+RR(-r*T,r*T),y:wy+RR(-r*T,r*T),vx:0,vy:0,t:R()*2,hp:8});AU.spawn();break;
@@ -2480,7 +2479,7 @@ function setTab(id){G.tab=id;document.querySelectorAll("[data-tab]").forEach(b=>
 const isSet=id==="set",isCtl=id==="control";$("toolRow").hidden=isSet||isCtl;$("settingsPanel").hidden=!isSet;$("controlPanel").hidden=!isCtl;
 if(isSet)renderSettings();else if(isCtl)renderControl();else renderTools();updateHint();AU.click()}
 function updateHint(){const td=toolDef(G.tool);let h;
-if(G.pickSlot)h=`<b style="color:var(--cyan)">Pick Kingdom ${G.pickSlot.toUpperCase()}</b> — click that realm's lands. <kbd>Esc</kbd> cancels.`;
+if(G.pickSlot)h=`<b style="color:var(--cyan)">Pick Society ${G.pickSlot.toUpperCase()}</b> — click that society's lands. <kbd>Esc</kbd> cancels.`;
 else if(G.tool==="inspect")h=`<b>Inspect</b> — click any soul, village or tile. Kings wear gold crowns.`;
 else if(G.tool==="pan")h=`<b>Pan</b> — drag to travel. Wheel / pinch to zoom.`;
 else if(G.tab==="set")h=`<b>Settings</b> — performance, view layers, world management.`;
@@ -2511,17 +2510,17 @@ function openSide(mode){sideMode=mode;$("sidePanel").hidden=false;renderSide()}
 function closeSide(){$("sidePanel").hidden=true}
 function toggleSide(mode){if(!$("sidePanel").hidden&&sideMode===mode)closeSide();else openSide(mode)}
 function renderSide(){if($("sidePanel").hidden)return;const body=$("sideBody");
-if(sideMode==="kingdoms"){$("sideTitle").textContent="KINGDOMS & WARS";$("sideIco").innerHTML=svg("crown");let h="";
+if(sideMode==="kingdoms"){$("sideTitle").textContent="SOCIETIES & WARS";$("sideIco").innerHTML=svg("crown");let h="";
 if(G.wars.length){h+=`<div style="font:600 10px 'Chakra Petch';color:var(--red);letter-spacing:1px;margin-bottom:6px">ACTIVE WARS</div>`;
 for(const w of G.wars){const a=G.kingdoms[w.a],b=G.kingdoms[w.b];
 h+=`<div class="kcard" style="border-color:#7a2a3a"><div class="kbanner"><span class="kdot" style="background:${a.color};color:${a.color}"></span><b style="font-size:12px">${a.name}</b><span style="color:var(--red);display:flex;width:14px;height:14px">${svg("sword")}</span><b style="font-size:12px">${b.name}</b><span class="kdot" style="background:${b.color};color:${b.color}"></span></div>
 <div class="row num" style="font-size:10.5px;color:var(--dim);margin-top:5px"><span>☠ ${w.casA}</span><span style="flex:1"></span><span>Day ${Math.floor((G.time-w.t)/DAY)+1} of war</span><span style="flex:1"></span><span>☠ ${w.casB}</span></div></div>`}}
-h+=`<div style="font:600 10px 'Chakra Petch';color:var(--gold2);letter-spacing:1px;margin:8px 0 6px">REALMS</div>`;
-for(const k of G.kingdoms){if(!k.alive){h+=`<div class="kcard" style="opacity:.45"><div class="kbanner"><span class="kdot" style="background:#555"></span><b style="font-size:12px;text-decoration:line-through">${k.name}</b><span style="font-size:10px;color:var(--dim)">fallen</span></div></div>`;continue}
+h+=`<div style="font:600 10px 'Chakra Petch';color:var(--gold2);letter-spacing:1px;margin:8px 0 6px">SOCIETIES</div>`;
+for(const k of G.kingdoms){if(!k.alive){h+=`<div class="kcard" style="opacity:.45"><div class="kbanner"><span class="kdot" style="background:#555"></span><b style="font-size:12px;text-decoration:line-through">${k.name}</b><span style="font-size:10px;color:var(--dim)">${SPECIES[k.sp].label} Society · fallen</span></div></div>`;continue}
 const vs=G.villages.filter(v=>v.k===k.id),pop=Math.floor(vs.reduce((s,v)=>s+v.pop,0)),army=G.units.filter(u=>u.k===k.id&&u.role==="soldier"&&!u._dead).length,
 happy=vs.length?Math.round(vs.reduce((s,v)=>s+v.happy,0)/vs.length):0,kg=getKing(k);let rels="";
 for(const o of G.kingdoms){if(o===k||!o.alive)continue;const r=getRel(k,o),cls=k.wars.has(o.id)?"war":r>65?"ally":"neu";rels+=`<span class="relchip ${cls}">${o.name.split(" ")[0]} ${k.wars.has(o.id)?"⚔":r>65?"🤝":Math.round(r)}</span>`}
-h+=`<div class="kcard"><div class="kbanner"><span class="kdot" style="background:${k.color};color:${k.color}"></span><b style="font-size:12.5px">${k.name}</b><span style="font-size:9.5px;color:var(--dim)">${SPECIES[k.sp].label}</span><span style="margin-left:auto;display:flex;width:14px;height:14px;color:${k.color}">${svg(SPECIES[k.sp].icon)}</span></div>
+h+=`<div class="kcard"><div class="kbanner"><span class="kdot" style="background:${k.color};color:${k.color}"></span><b style="font-size:12.5px">${k.name}</b><span style="font-size:9.5px;color:var(--dim)">${SPECIES[k.sp].label} Society</span><span style="margin-left:auto;display:flex;width:14px;height:14px;color:${k.color}">${svg(SPECIES[k.sp].icon)}</span></div>
 <div style="font-size:10.5px;color:var(--gold2);margin-top:5px">${kg?`${govTitle(k)} ${kg.name} · age ${Math.floor(kingAge(kg))}`:"⚠ Interregnum"} <span style="color:${govInfo(k)[3]};font-weight:600">· ⚑ ${govInfo(k)[1]}</span></div>
 <div style="font-size:10px;color:var(--dim);margin-top:4px">✧ <b style="color:var(--gold2)">${beliefOf(k).name}</b>${goalOf(k)?` · 🎯 ${goalOf(k).name}`:""}${kg&&ideaOf(kg)?` · 💡 ${ideaOf(kg).name}`:""}</div>
 <div class="row" style="margin-top:5px;gap:6px"><span style="font-size:9.5px;color:var(--dim)">DESTINY</span><div class="statbar" style="flex:1"><i style="width:${Math.round(k.drive||0)}%;background:linear-gradient(90deg,var(--gold2),var(--violet))"></i></div><span class="num" style="font-size:9.5px;color:var(--violet)">${destinyName(k)}</span></div>
