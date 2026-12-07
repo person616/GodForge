@@ -308,13 +308,13 @@ button:focus-visible,[data-tip]:focus-visible,select:focus-visible,input:focus-v
     <div style="font-size:12px;color:var(--dim)">A living world of kings, wars and alliances — beneath your hand.</div></div>
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0">
-    <div class="helpCol"><h4 style="color:var(--green)"><span data-i="sprout"></span>CREATE</h4><p>Paint seas, forests, mountains. Plant trees, seed ore, call rain. Land is destiny.</p></div>
+    <div class="helpCol"><h4 style="color:var(--green)"><span data-i="sprout"></span>CREATE</h4><p>Paint seas, forests, mountains. Plant trees, seed ore, call rain. Forests, industry and fire reshape climate over generations; changing heat and rainfall shift habitats and harvests.</p></div>
     <div class="helpCol"><h4 style="color:var(--cyan)"><span data-i="users"></span>CIVILIZE</h4><p>Drop Humans, Orcs, Elves, Dwarves. Each separate drop founds an independent society, even among the same race. Societies settle, build roads &amp; <b style="color:var(--cyan)">harbors</b>, raise armies and evolve <b style="color:var(--gold2)">governments</b> — tribal bands, monarchies, holy states, empires, councils, merchant republics, republics — led by aging rulers who are succeeded. They trade, form alliances and wage wars with other societies of any race. Lifespans, wealth and gathered resources advance each society through <b style="color:var(--cyan)">four eras</b> (Tribal → Modern). Modern jets strafe and drop bombs.</p></div>
     <div class="helpCol"><h4 style="color:var(--violet)"><span data-i="sparkles"></span>DIVINE</h4><p>Heal, bless, <b style="color:var(--violet)">curse</b> and <b style="color:var(--cyan)">smite</b>. Call storms and wildfire. Wars glow red; alliances glow green.</p></div>
     <div class="helpCol"><h4 style="color:var(--amber)"><span data-i="flame"></span>DISASTERS</h4><p>Tornadoes, earthquakes, tsunamis, meteors, volcanoes and <b style="color:#a8f04a">plague</b> — a full WorldBox-style arsenal.</p></div>
     <div class="helpCol"><h4 style="color:var(--magenta)"><span data-i="paw"></span>CREATURES</h4><p>Deer & sheep herds, wolf packs, territorial bears. Zombies <b style="color:#a3e635">infect</b> their victims; demons burn; dragons circle.</p></div>
     <div class="helpCol"><h4 style="color:var(--red)"><span data-i="radiation"></span>ANNIHILATE</h4><p>Tactical, strategic, neutron & apocalypse warheads. Click the world. Watch the mushroom rise.</p></div>
-    <div class="helpCol" style="border-color:rgba(89,216,255,.4)"><h4 style="color:var(--cyan)"><span data-i="crown"></span>CONTROL & FORGE</h4><p>Force war / alliance / peace, hasten <b>+1 / +10 years</b>, rewind decrees. Forge new worlds: <b>5 land shapes × 7 climates × 6 fates</b>.</p></div>
+    <div class="helpCol" style="border-color:rgba(89,216,255,.4)"><h4 style="color:var(--cyan)"><span data-i="crown"></span>CONTROL & FORGE</h4><p>Force war / alliance / peace, hasten <b>+1 / +10 years</b>, and rewind up to 12 decisions to branch history. Forge new worlds: <b>5 land shapes × 7 climates × 6 fates</b>.</p></div>
   </div>
   <div class="helpCol" style="margin-bottom:14px"><h4 style="color:var(--gold2)"><span data-i="target"></span>CONTROLS</h4>
     <p style="display:grid;grid-template-columns:1fr 1fr;gap:4px 16px">
@@ -343,7 +343,7 @@ function labelIcons(root){(root||document).querySelectorAll("[data-tip]").forEac
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
 const dist2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return dx*dx+dy*dy},TAU=Math.PI*2;
-function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mulberry32(a){const next=function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};next.getState=()=>a|0;return next}
 let rng=mulberry32(1);const R=()=>rng(),RI=n=>(rng()*n)|0,RR=(a,b)=>a+rng()*(b-a),pick=a=>a[(rng()*a.length)|0];
 function shade(hex,f){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
 r=clamp(Math.round(r*f),0,255);g=clamp(Math.round(g*f),0,255);b=clamp(Math.round(b*f),0,255);return"#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1)}
@@ -529,7 +529,7 @@ nuke_n:{label:"Neutron",r:12,desc:"Radius 12 · kills all life, spares buildings
 const S={quality:"auto",cap:800,borders:true,fronts:true,names:true,minimap:true,clouds:true,night:true,shake:true,blur:true,autosave:true,sound:true,arcs:true,kings:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem("gf_settings")||"{}"))}catch(e){}
 AU.on=S.sound;
-const G={seed:0,W:200,H:140,tiles:null,variant:null,claim:null,road:null,roadEra:null,kingdoms:[],villages:[],vMap:new Map(),units:[],deer:[],ores:[],wars:[],
+const G={seed:0,W:200,H:140,tiles:null,variant:null,claim:null,road:null,roadEra:null,kingdoms:[],villages:[],vMap:new Map(),units:[],deer:[],ores:[],wars:[],planet:null,
 religions:[],nextRel:1,cars:[],jets:[],fish:[],ships:[],trades:[],tradeRel:{},
 fires:new Map(),lava:new Map(),ashT:new Map(),structs:new Map(),parts:[],pFree:[],effects:[],bolts:[],arrows:[],front:new Set(),friction:{},
 time:0,speed:1,paused:false,nextId:1,worldName:"",landCenter:{x:800,y:560},cam:{x:800,y:560,z:1.8,tx:800,ty:560,tz:1.8},
@@ -552,7 +552,7 @@ return lerp(lerp(h2(xi,yi),h2(xi+1,yi),u),lerp(h2(xi,yi+1),h2(xi+1,yi+1),u),v)}
 function fbm(x,y,o){let a=.5,f=1,s=0,n=0;for(let i=0;i<o;i++){s+=a*vnoise(x*f,y*f);n+=a;a*=.5;f*=2}return s/n}
 const idx=(x,y)=>y*G.W+x,inB=(x,y)=>x>=0&&y>=0&&x<G.W&&y<G.H;
 function genWorld(seed,w,h,opts){opts=opts||{};
-G.seed=seed;G.W=w;G.H=h;G.archetype=opts.archetype||"continents";G.climate=opts.climate||"temperate";G.scenario=opts.scenario||"standard";
+G.seed=seed;G.W=w;G.H=h;G.archetype=opts.archetype||"continents";G.climate=opts.climate||"temperate";G.scenario=opts.scenario||"standard";G.planet=createPlanetState(G.climate);
 nseed=seed;rng=mulberry32(seed);const N=w*h;
 G.tiles=new Uint8Array(N);G.variant=new Uint8Array(N);G.claim=new Uint8Array(N);G.road=new Uint8Array(N);G.roadEra=new Uint8Array(N);
 G.kingdoms=[];G.villages=[];G.vMap.clear();G.units=[];G.deer=[];G.ores=[];G.wars=[];G.groups={};G.deadCount=0;G.tornadoes=[];G.flood.clear();G.vUnits.clear();G.kSol={};
@@ -580,7 +580,7 @@ if(!ok)continue;const seen=new Set();let ft=0;for(let st=0;st<180;st++){const i=
 if(t0!==TT.MOUNT&&t0!==TT.SNOW)G.tiles[i]=(++ft%9===0)?TT.SAND:TT.WATER;
 let bx=-1,by=-1,be=9;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=px+dx,ny=py+dy;if((!dx&&!dy)||!inB(nx,ny)||seen.has(idx(nx,ny)))continue;const ev=E[idx(nx,ny)]+R()*.012;if(ev<be){be=ev;bx=nx;by=ny}}
 if(bx<0)break;px=bx;py=by}}}
-buildBiomes(true);
+buildBiomes(true);G.planet.forestBase=G.planet.forestCover=worldForestCover();G.planet.lastYear=curYear();
 const VEIN=(kind,count,minA,maxA)=>{let placed=0,tries=0;
 while(placed<count&&tries++<900){const x=RI(w),y=RI(h),t=G.tiles[idx(x,y)];
 if(t!==TT.STONE&&t!==TT.MOUNT&&t!==TT.SNOW)continue;
@@ -652,6 +652,11 @@ if(tp<.32)b=4;else if(tp<.45)b=m>.5?3:m<.3?7:0;else if(tp<.6)b=(m>.66&&dist[i]<7
 bm[i]=b;
 if(conv){const hh=((x*7+y*13)%5);if(b===4&&tp<.24&&t===TT.GRASS&&hh<4)G.tiles[i]=TT.SNOW;else if(b===1&&tp>.7&&m<.3&&t===TT.GRASS&&hh<4)G.tiles[i]=TT.SAND;else if(b===1&&m<.3&&t===TT.FOREST)G.tiles[i]=TT.GRASS;else if(b===2&&m>.62&&t===TT.GRASS&&hh<2)G.tiles[i]=TT.FOREST}}}
 G.bm=bm;G.bt=bt;G.bmSeed=G.seed;nseed=o}
+function worldForestCover(){if(!G.tiles||!G.tiles.length)return 0;let forest=0,land=0;for(const t of G.tiles)if(t!==TT.DEEP&&t!==TT.WATER){land++;if(t===TT.FOREST)forest++}return forest/Math.max(1,land)}
+function classifyClimate(heat,moisture){if(heat>.32&&moisture<-.15)return"drought";if(heat<-.28)return"cold";if(moisture>.4)return"wet";return"stable"}
+function createPlanetState(climate){const base={temperate:[0,0],frozen:[-.42,.08],arid:[.38,-.4],tropical:[.3,.28],volcanic:[.2,-.08],alpine:[-.3,.12],steppe:[.16,-.22]}[climate]||[0,0];
+return{heat:base[0],moisture:base[1],baseHeat:base[0],baseMoisture:base[1],forestBase:0,forestCover:0,lastYear:1,state:classifyClimate(base[0],base[1]),history:[],evolution:{deer:.08,sheep:.08,wolf:.08,bear:.08}}}
+function climateStateName(state){return({stable:"Stable",drought:"Drought",cold:"Cold era",wet:"Wet era"})[state]||"Changing"}
 function decorTile(x,gx,gy,t,b,px,py){const h=((gx*73856093)^(gy*19349663))>>>0,r=h%100,F=(a,c,w,hh,col)=>{x.fillStyle=col;x.fillRect(px+a,py+c,w,hh)};
 if(t===TT.SAND){if(b===1&&r<5){F(3,2,1,4,"#2f7a3a");F(2,3,1,1,"#2f7a3a");F(4,4,1,1,"#2f7a3a")}else if(r<14)F(h%5+1,h%6+1,3,1,"rgba(255,235,170,.45)");return}
 if(t===TT.GRASS){if(b===0||b===7||b===6){if(r<(b===7?16:6)){F(h%6+1,(h>>3)%6+1,1,1,["#ffe27a","#ff7aa8","#fff","#b78bff"][h%4])}}
@@ -1042,6 +1047,14 @@ if(s.type==="ore"){G.ores=G.ores.filter(o=>o!==s.ore);G.structs.delete(i);dirtyS
 const v=getVillage(s.v);if(v)destroyHouse(v,s)}
 
 /* 7 · KINGDOMS, KINGS, VILLAGES */
+function climateYield(v){const p=G.planet;if(!p)return 1;const t=G.tiles[idx(v.x,v.y)],soil=t===TT.SAND?.72:t===TT.SNOW?.5:t===TT.FOREST?1.08:t===TT.STONE?.82:1,
+season=1+Math.sin(TAU*G.time/YEAR+(v.x+v.y)*.17)*.12,stress=Math.max(0,p.heat)*.3+Math.max(0,-p.moisture)*.32;
+return clamp((1-stress)*soil*season,.35,1.3)}
+function wildlifeStress(type){const p=G.planet;if(!p)return 0;const cold=type==="deer"||type==="sheep"?Math.max(0,-.38-p.heat)*.45:0,
+heat=Math.max(0,p.heat-(type==="bear"?.05:.48))*.5,dry=Math.max(0,-p.moisture-.12)*.55,
+forest=type==="bear"?Math.max(0,p.forestBase-p.forestCover)*1.6:0;
+return clamp(cold+heat+dry+forest,0,1)}
+function wildlifeViability(type){const p=G.planet;if(!p)return 1;return clamp(1-wildlifeStress(type)*(1-(p.evolution[type]||0)),.2,1)}
 const MOD_KEYS=["growth","knowledge","wealth","trade","faith","build","war","expand","diplo","military","metal","happy"];
 function beliefOf(k){const pool=BELIEFS[k&&k.sp]||BELIEFS.human;return pool.find(b=>b.id===(k&&k.beliefId))||pool[0]}
 function goalOf(k){return GOALS[k&&k.goal]||null}
@@ -1489,7 +1502,8 @@ function villageTick(v){const k=G.kingdoms[v.k];if(!k||!k.alive)return;
 const md=k.mods||civMods(k);
 const H=v.houses;let wms=0,rans=0,mins=0,farms=0,facs=0,libs=0,temples=0,shrines=0,houses=0,barracksN=0,airfields=0,harbors=0,univs=0,banks=0,powers=0,cathedrals=0,monuments=0,stadiums=0,hall=null;
 for(let i=0;i<H.length;i++){const t2=H[i].type;if(t2==="farm")farms++;else if(t2==="windmill")wms++;else if(t2==="ranch")rans++;else if(t2==="mine")mins++;else if(t2==="factory")facs++;else if(t2==="library")libs++;else if(t2==="temple")temples++;else if(t2==="shrine")shrines++;else if(t2==="house")houses++;else if(t2==="barracks")barracksN++;else if(t2==="airfield")airfields++;else if(t2==="harbor")harbors++;else if(t2==="university")univs++;else if(t2==="bank")banks++;else if(t2==="powerplant")powers++;else if(t2==="cathedral")cathedrals++;else if(t2==="monument")monuments++;else if(t2==="stadium")stadiums++;else if(t2==="hall"&&!hall)hall=H[i]}
-v.stock.food=Math.max(0,v.stock.food+farms*.2*(1+md.growth*.5)+wms*.9*(1+md.growth*.5)+rans*.5+facs*.12-v.pop*.028);
+const harvest=climateYield(v);
+v.stock.food=Math.max(0,v.stock.food+(farms*.2*(1+md.growth*.5)+wms*.9*(1+md.growth*.5)+rans*.5)*harvest+facs*.12-v.pop*.028);
 v.stock.wood=Math.min(240,v.stock.wood+facs*.16*(1+md.metal*.35));v.stock.stone=Math.min(160,v.stock.stone+facs*.12);v.stock.metal=Math.min(120,v.stock.metal+facs*.1*(1+md.metal));
 if(mins){const q=Math.min(mins,4);v.stock.stone=Math.min(160,v.stock.stone+q*.24);v.stock.metal=Math.min(120,v.stock.metal+q*.16*(1+md.metal*.5))}
 if(rans&&G.deer.length<260&&R()<.06){const rh=H.find(h=>h.type==="ranch"&&(h.herd||0)<4);if(rh){rh.herd=(rh.herd||0)+1;G.deer.push({type:"sheep",x:rh.x*T+8,y:rh.y*T+10,vx:0,vy:0,t:1,hp:10})}}
@@ -1842,15 +1856,37 @@ if(t===TT.WATER||t===TT.DEEP){if(R()<.3){setTile(nx,ny,TT.STONE);burst(nx*T+4,ny
 else if(t!==TT.LAVA&&t!==TT.MOUNT&&t!==TT.SNOW&&R()<.14)add.push([nx,ny])}
 nearUnits(x*T+4,y*T+4,8,e=>{if(e.mon!=="dragon"){e.hp-=40;if(e.hp<=0)killUnit(e,null,"fire")}})}
 for(const[x,y]of add)setTile(x,y,TT.LAVA)}
+function climateTick(){const p=G.planet,year=curYear();if(!p||year<=p.lastYear)return;p.lastYear=year;
+const forest=worldForestCover(),forestLoss=p.forestBase-forest,N=G.tiles.length;let industry=0;
+for(const v of G.villages)for(const h of v.houses)if(h.type==="factory")industry++;else if(h.type==="powerplant")industry+=2;
+const firePressure=G.fires.size/Math.max(1,N)*1.8,lavaPressure=G.lava.size/Math.max(1,N)*.6,
+delta=industry*.0008+firePressure+lavaPressure+forestLoss*.012-Math.max(0,-forestLoss)*.008-(p.heat-p.baseHeat)*.004;
+p.heat=clamp(p.heat+delta,-.9,.9);
+const targetMoisture=clamp(p.baseMoisture+(forest-p.forestBase)*2.1-(p.heat-p.baseHeat)*.38,-1,1);
+p.moisture=clamp(lerp(p.moisture,targetMoisture,.12)+RR(-.025,.025),-1,1);
+const n=Math.max(120,Math.floor(N*.018));
+for(let q=0;q<n;q++){const i=RI(N),t=G.tiles[i];if(G.structs.has(i)||G.road[i]||G.fires.has(i)||G.lava.has(i))continue;const x=i%G.W,y=(i/G.W)|0;
+if(p.heat>.32&&p.moisture<-.15){if(t===TT.FOREST&&R()<clamp((p.heat-.2)*.08,0,.06))setTile(x,y,TT.GRASS);else if(t===TT.GRASS&&R()<clamp((p.heat-.2)*.025,0,.025))setTile(x,y,TT.SAND)}
+else if(p.heat<-.28&&t===TT.GRASS&&!G.claim[i]&&R()<.012)setTile(x,y,TT.SNOW);
+else if(p.heat>-.05&&t===TT.SNOW&&!G.claim[i]&&R()<.012)setTile(x,y,TT.GRASS);
+else if(p.moisture>.4&&t===TT.SAND&&R()<.012)setTile(x,y,TT.GRASS);
+else if(p.moisture>.2&&t===TT.GRASS&&R()<.025){let nearForest=false;if(inB(x+1,y)&&G.tiles[i+1]===TT.FOREST)nearForest=true;else if(inB(x-1,y)&&G.tiles[i-1]===TT.FOREST)nearForest=true;
+else if(inB(x,y+1)&&G.tiles[i+G.W]===TT.FOREST)nearForest=true;else if(inB(x,y-1)&&G.tiles[i-G.W]===TT.FOREST)nearForest=true;if(nearForest)setTile(x,y,TT.FOREST)}}
+p.forestCover=worldForestCover();
+for(const type of["deer","sheep","wolf","bear"]){const stress=wildlifeStress(type),adapt=p.evolution[type]||.08;p.evolution[type]=clamp(adapt+stress*(1-adapt)*.04-(1-stress)*adapt*.002,0,.95)}
+const state=classifyClimate(p.heat,p.moisture);if(state!==p.state){p.state=state;const entry={year,state,heat:p.heat,moisture:p.moisture};p.history.push(entry);if(p.history.length>12)p.history.shift();
+const label=climateStateName(state),line=`Year ${year}: a ${label.toLowerCase()} takes hold. Heat ${p.heat>=0?"+":""}${p.heat.toFixed(2)}, moisture ${p.moisture>=0?"+":""}${p.moisture.toFixed(2)}.`;
+log("info",line);announce("info","A NEW CLIMATE ERA",`${label} · the land and its harvests begin to change`);G.ctlDirty=true}}
 function natureTick(){for(let n=0;n<260;n++){const i=RI(G.W*G.H);if(G.tiles[i]===TT.GRASS&&!G.structs.has(i)&&!G.road[i]){
 const x=i%G.W,y=(i/G.W)|0;let nf=false;if(inB(x+1,y)&&G.tiles[i+1]===TT.FOREST)nf=true;else if(inB(x-1,y)&&G.tiles[i-1]===TT.FOREST)nf=true;
 else if(inB(x,y+1)&&G.tiles[i+G.W]===TT.FOREST)nf=true;else if(inB(x,y-1)&&G.tiles[i-G.W]===TT.FOREST)nf=true;if(nf&&R()<.02)setTile(x,y,TT.FOREST)}}
 for(const[i,t]of G.ashT){const nt=t-1;if(nt<=0){G.ashT.delete(i);if(G.tiles[i]===TT.ASH)setTile(i%G.W,(i/G.W)|0,TT.GRASS)}else G.ashT.set(i,nt)}
 G.wind.x=Math.cos(G.time*.02)*.8;G.wind.y=Math.sin(G.time*.013)*.5;
+climateTick();
 for(const k of G.kingdoms){if(!k.alive)continue;const kg=getKing(k);if(kg&&kingAge(kg)>=kg.life)killUnit(kg,null,"age");else if(!kg){const v=capital(k);if(v)crownKing(k,v,false)}}
 if(G.deer.length<16&&R()<.07){const x=RI(G.W),y=RI(G.H);
 if(inB(x,y)&&(G.tiles[idx(x,y)]===TT.GRASS||G.tiles[idx(x,y)]===TT.FOREST)&&nearVillage(x,y,10)<0){for(let q=0;q<2;q++){const ty2=R()<.5?"deer":"sheep";G.deer.push({type:ty2,x:clamp(x+RI(5)-2,1,G.W-2)*T+4,y:clamp(y+RI(5)-2,1,G.H-2)*T+4,vx:0,vy:0,t:R()*3,hp:ty2==="sheep"?10:8})}}}
-if(G.deer.length<240&&R()<(G.skip?.5:.14)){const d=G.deer[RI(G.deer.length)];if(d&&(d.type==="sheep"||d.type==="deer")){const j=idx(clamp((d.x/T)|0,0,G.W-1),clamp((d.y/T)|0,0,G.H-1));if(G.tiles[j]===TT.GRASS)G.deer.push({type:d.type,x:d.x,y:d.y,vx:0,vy:0,t:1,hp:d.type==="sheep"?10:8})}}
+if(G.deer.length<240&&R()<(G.skip?.5:.14)){const d=G.deer[RI(G.deer.length)];if(d&&(d.type==="sheep"||d.type==="deer")){const j=idx(clamp((d.x/T)|0,0,G.W-1),clamp((d.y/T)|0,0,G.H-1));if(G.tiles[j]===TT.GRASS&&R()<wildlifeViability(d.type))G.deer.push({type:d.type,x:d.x,y:d.y,vx:0,vy:0,t:1,hp:d.type==="sheep"?10:8})}}
 for(const d of G.deer){
 if(d.type==="wolf"){let prey=null,bd=90*90;
 for(const o of G.deer){if(o===d||o.type==="wolf"||o.type==="bear")continue;const dd=dist2(d.x,d.y,o.x,o.y);if(dd<bd){bd=dd;prey=o}}
@@ -2023,7 +2059,7 @@ for(const b of[...G.bolts]){b.t+=dt;if(b.t>=b.dur)G.bolts.splice(G.bolts.indexOf
 function addShake(a){if(S.shake)G.shake=Math.min(38,G.shake+a)}
 
 /* 15 · CONTROL, TIME, UNDO */
-function serialize(){return{v:5,seed:G.seed,W:G.W,H:G.H,time:G.time,nextId:G.nextId,worldName:G.worldName,landCenter:G.landCenter,
+function serialize(){const p=G.planet||createPlanetState(G.climate);return{v:6,seed:G.seed,rngState:rng.getState(),planet:{...p,evolution:{...p.evolution},history:p.history.map(e=>({...e}))},W:G.W,H:G.H,time:G.time,nextId:G.nextId,worldName:G.worldName,landCenter:G.landCenter,
 archetype:G.archetype,climate:G.climate,scenario:G.scenario,
 tiles:b64(G.tiles),variant:b64(G.variant),claim:b64(G.claim),road:b64(G.road),roadEra:b64(G.roadEra||new Uint8Array(G.W*G.H)),
 religions:G.religions.map(r=>({id:r.id,name:r.name,color:r.color,founded:r.founded,village:r.village})),nextRel:G.nextRel,
@@ -2039,9 +2075,12 @@ fish:G.fish.map(f=>({x:f.x,y:f.y,amt:f.amt,t:f.t||0})),
 ships:G.ships.map(s=>({kind:s.kind,k:s.k,v:s.v,vb:s.vb,x:s.x,y:s.y,ang:s.ang,spd:s.spd,state:s.state,tx:s.tx,ty:s.ty,sx:s.sx,sy:s.sy,load:s.load||0,home:s.home||null,wait:s.wait||0})),
 trades:G.trades.map(t2=>({mode:t2.mode,k:t2.k,va:t2.va,vb:t2.vb,x:t2.x,y:t2.y,ang:t2.ang,spd:t2.spd,dir:t2.dir||0,face:t2.face||1,wait:t2.wait||0})),
 tradeRel:Object.assign({},G.tradeRel),cam:{x:G.cam.tx,y:G.cam.ty,z:G.cam.tz}}}
-function deserialize(d){G.seed=d.seed;G.W=d.W;G.H=d.H;G.time=d.time;G.nextId=d.nextId||1;G.worldName=d.worldName;G.landCenter=d.landCenter||{x:G.W*T/2,y:G.H*T/2};
+function deserialize(d){const savedRngState=Number.isInteger(d.rngState)?d.rngState:null;G.seed=d.seed;G.W=d.W;G.H=d.H;G.time=d.time;G.nextId=d.nextId||1;G.worldName=d.worldName;G.landCenter=d.landCenter||{x:G.W*T/2,y:G.H*T/2};
 G.archetype=d.archetype||"continents";G.climate=d.climate||"temperate";G.scenario=d.scenario||"standard";
-nseed=d.seed;rng=mulberry32(d.seed+7);G.tiles=unb64(d.tiles);G.variant=unb64(d.variant);G.claim=unb64(d.claim);G.road=unb64(d.road);G.roadEra=d.roadEra?unb64(d.roadEra):new Uint8Array(G.W*G.H);
+nseed=d.seed;rng=mulberry32(savedRngState==null?d.seed+7:savedRngState);G.tiles=unb64(d.tiles);G.variant=unb64(d.variant);G.claim=unb64(d.claim);G.road=unb64(d.road);G.roadEra=d.roadEra?unb64(d.roadEra):new Uint8Array(G.W*G.H);
+const savedPlanet=d.planet&&typeof d.planet==="object"?d.planet:null,basePlanet=createPlanetState(G.climate);G.planet={...basePlanet,...(savedPlanet||{})};
+G.planet.evolution=Object.assign({},basePlanet.evolution,savedPlanet&&savedPlanet.evolution||{});G.planet.history=Array.isArray(savedPlanet&&savedPlanet.history)?savedPlanet.history.slice(-12):[];
+if(!savedPlanet){G.planet.forestBase=G.planet.forestCover=worldForestCover();G.planet.lastYear=curYear()}
 G.religions=(d.religions||[]).map(r=>({...r}));G.nextRel=d.nextRel||G.religions.length+1;
 G.cars=(d.cars||[]).map(c=>({x:c.x,y:c.y,ang:c.ang||0,spd:c.spd||26,color:c.color||"#c9ceda",v:c.v,tx:c.tx!=null?c.tx:c.x,ty:c.ty!=null?c.ty:c.y,wait:c.wait||0}));
 G.jets=(d.jets||[]).map(j=>({x:j.x,y:j.y,ang:j.ang||0,spd:j.spd||70,k:j.k,v:j.v,hp:j.hp||60,cd:j.cd||0,state:j.state||"patrol",t:j.t||0,tgt:null,bombs:j.bombs!=null?j.bombs:2,bombCd:j.bombCd||0}));
@@ -2067,9 +2106,9 @@ G.fires.clear();G.lava.clear();G.ashT.clear();G.structs.clear();G.groups={};G.de
 G.parts.length=0;G.pFree.length=0;G.effects.length=0;G.bolts.length=0;G.arrows.length=0;G.front.clear();
 G.sel=null;G.skip=null;G.pickSlot=null;G.ctlDirty=true;$("skipOverlay").hidden=true;pathQ.length=0;hash.clear();
 for(let i=0;i<G.tiles.length;i++){if(G.tiles[i]===TT.LAVA)G.lava.set(i,RR(8,16));if(G.tiles[i]===TT.ASH)G.ashT.set(i,RR(30,80))}
-sizeCanvases();pfInit();bakeAll();G.cam.x=G.cam.tx=d.cam.x;G.cam.y=G.cam.ty=d.cam.y;G.cam.z=G.cam.tz=Math.max(d.cam.z,coverZoom());clampCam();
+sizeCanvases();pfInit();bakeAll();G.cam.x=G.cam.tx=d.cam.x;G.cam.y=G.cam.ty=d.cam.y;G.cam.z=G.cam.tz=Math.max(d.cam.z,coverZoom());clampCam();if(savedRngState!=null)rng=mulberry32(savedRngState);
 $("worldName").textContent=G.worldName.toUpperCase();validateCtrl();renderSide();if(G.tab==="control")renderControl();if(G.tab==="set")renderSettings();updateHUD();renderMinimap()}
-function pushUndo(label){G.undo.push({label,data:serialize()});if(G.undo.length>3)G.undo.shift();G.ctlDirty=true}
+function pushUndo(label){G.undo.push({label,data:serialize()});if(G.undo.length>12)G.undo.shift();G.ctlDirty=true}
 function undoLast(){const s=G.undo.pop();if(!s){toast("undo","Nothing to rewind.","var(--amber)");return}
 deserialize(s.data);log("info",`Time rewound — ${s.label}.`);announce("peace","TIME REWOUND",s.label);AU.chime();toast("undo","The decree is unmade.","var(--cyan)");G.ctlDirty=true}
 function skipYears(n){if(G.skip){toast("hourglass","Time is already hastening.","var(--amber)");return}
@@ -2099,12 +2138,16 @@ ${kgB?`<div style="font-size:10px;color:var(--gold2);margin:-2px 0 6px 22px">�
 <div class="timeBtns"><button class="abtn gold" data-cact="skip1" ${G.skip?"disabled":""}>${svg("hourglass")} +1 Year</button>
 <button class="abtn gold" data-cact="skip10" ${G.skip?"disabled":""}>${svg("hourglass")} +10 Years</button>
 <button class="abtn cyan" data-cact="undo" ${!top?"disabled":""}>${svg("undo")} ${top?"Rewind":"Nothing to rewind"}</button></div>
-<div style="font-size:10px;color:var(--dim);margin-top:7px;line-height:1.5">${top?`Rewind restores: <b style="color:var(--cyan)">${top.label}</b>.`:"Every decree & time-skip is snapshotted — rewind up to 3 steps."}<br><b style="color:var(--gold2)">Unmake</b> dissolves a realm back into wanderers. Kings age with the years.</div>
+<div style="font-size:10px;color:var(--dim);margin-top:7px;line-height:1.5">${top?`Rewind restores: <b style="color:var(--cyan)">${top.label}</b>.`:"Every tool action, decree & time-skip is snapshotted — rewind up to 12 steps to branch history."}<br><b style="color:var(--gold2)">Unmake</b> dissolves a realm back into wanderers. Kings age with the years.</div>
+<div class="ctlSec" style="margin-top:8px">WORLD MEMORY</div><div id="planetStatus" style="font-size:10px;color:var(--dim);line-height:1.6"></div><div id="planetHistory" style="font-size:9.5px;color:var(--cyan);line-height:1.5"></div>
 <div class="ctlSec" style="margin-top:8px">STATUS</div><div id="ctlStatusTxt" style="font-size:10.5px;color:var(--dim);line-height:1.6"></div></div></div>`;
 updateCtlLive();G.ctlDirty=false}
 function updateCtlLive(){const y=$("ctlYearTxt");if(y)y.textContent=`TIME — YEAR ${curYear()} · DAY ${(curDay()-1)%DAYS_PER_YEAR+1}`;
 const ka=G.ctrl.a!=null?G.kingdoms[G.ctrl.a]:null,kb=G.ctrl.b!=null?G.kingdoms[G.ctrl.b]:null;
 const a=$("ctlAgeA"),b=$("ctlAgeB");if(a&&ka){const kg=getKing(ka);if(kg)a.textContent=Math.floor(kingAge(kg))}if(b&&kb){const kg=getKing(kb);if(kg)b.textContent=Math.floor(kingAge(kg))}
+const p=G.planet,world=$("planetStatus"),history=$("planetHistory");if(p&&world){const adapt=Object.values(p.evolution||{}),meanAdapt=adapt.length?adapt.reduce((s,n)=>s+n,0)/adapt.length:0;
+world.textContent=`Year ${curYear()} · ${climateStateName(p.state)} · heat ${p.heat>=0?"+":""}${p.heat.toFixed(2)} · moisture ${p.moisture>=0?"+":""}${p.moisture.toFixed(2)} · forest ${Math.round(p.forestCover*100)}% · wildlife adaptation ${Math.round(meanAdapt*100)}%`;
+if(history)history.textContent=p.history.length?`Recent era: Year ${p.history[p.history.length-1].year} · ${climateStateName(p.history[p.history.length-1].state)}`:"The chronicle awaits a climate turning point."}
 const st=$("ctlStatusTxt");if(st){const valid=ka&&kb&&ka!==kb,atWar=valid&&ka.wars.has(kb.id),allied=valid&&getRel(ka,kb)>65;
 st.innerHTML=`${valid?`Relations: <b class="num" style="color:${atWar?"var(--red)":allied?"var(--green)":"var(--gold2)"}">${Math.round(getRel(ka,kb))}</b> · ${atWar?"AT WAR":allied?"ALLIED":"neutral"}`:"Choose two living societies."} · ${G.wars.length} war${G.wars.length===1?"":"s"} · ${G.kingdoms.filter(k=>k.alive).length} societies`}}
 function bindControl(){const p=$("controlPanel");
@@ -2165,6 +2208,7 @@ else toast("target","No realm holds these lands.","var(--amber)");return}
 if(!td)return;
 if(td.once&&!first)return;
 if(!first&&td.brush&&lastApplyPos&&dist2(wx,wy,lastApplyPos[0],lastApplyPos[1])<(r*T*.5)**2&&now-lastApply<90)return;
+if(first)pushUndo(`Before ${td.name} · Year ${curYear()}`);
 lastApply=now;lastApplyPos=[wx,wy];cooldowns[id]=now;const tx=(wx/T)|0,ty=(wy/T)|0;
 const paintEach=fn=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const x=tx+dx,y=ty+dy;if(inB(x,y))fn(x,y,idx(x,y))}};
 switch(id){
