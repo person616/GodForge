@@ -725,12 +725,12 @@ let h=base;
 if(type==="house")h=[9,10,12,15][era]||9;
 else if(type==="hall")h=[16,19,21,26][era]||16;
 else if(type==="farm")h=10;else if(type==="windmill")h=23;else if(type==="ranch")h=18;else if(type==="mine")h=11;else if(type==="shrine")h=10;else if(type==="library")h=[11,12,14,18][era]||11;
-else if(type==="harbor")h=14;else if(type==="temple")h=[18,18,20,25][era]||18;else if(type==="factory")h=[20,21,23,28][era]||20;
+else if(type==="harbor")h=14;else if(type==="pier")h=9;else if(type==="temple")h=[18,18,20,25][era]||18;else if(type==="factory")h=[20,21,23,28][era]||20;
 else if(type==="barracks")h=[10,11,11,11][era]||10;
 else if(type==="airfield")h=[19,20,22,26][era]||19;
 else if(type==="university")h=22;else if(type==="bank")h=21;else if(type==="powerplant")h=26;
 else if(type==="cathedral")h=30;else if(type==="monument")h=28;else if(type==="stadium")h=20;
-const dock=type==="harbor"?5:0;
+const dock=type==="harbor"||type==="pier"?5:0;
 const scale=big?(structSize(type)===3?1.5:1):1,hh=h*scale;
 const pad=big?8*scale:4;
 const c=mkC(tw*scale+pad,hh);c.oy=hh-base*scale-dock;c.dx=pad/2;const x=c.getContext("2d");
@@ -932,6 +932,8 @@ F(11.9,1.9,2.4,2,"#2c3a52");F(12.1,2.1,.8,1.5,"#52709a");
 F(11.3,1.4,3.6,.6,"#c9ceda");
 x.strokeStyle="#8d93a1";x.lineWidth=.8;x.beginPath();x.arc(16.4,2.9,1.5,-.4,2.4);x.stroke();F(16.2,4,.4,1.2,"#57504a");
 F(18.2,7,.5,3.5,"#57504a");poly([[18.7,7],[20.3,7.6],[18.7,8.2]],"#ff9a3c")}
+else if(type==="pier"){SH(3.2);F(1,4.6,6.2,2,"#8a6a3c");F(1,5.5,6.2,.5,"#6b4a2e");F(3,6.6,2.4,5.4,"#8a6a3c");F(3,8.4,2.4,.4,"#6b4a2e");F(2.7,10.8,.8,1.6,"#4a341c");F(5,10.8,.8,1.6,"#4a341c");F(.8,4.4,.8,1.6,"#4a341c");F(6.6,4.4,.8,1.6,"#4a341c");
+F(1.2,2.6,2.7,2,"#c9a25a");F(1.2,2.6,2.7,.5,"#b8924a");F(5,1.8,.6,2.8,"#4a341c");F(7.2,1.8,.6,2.8,"#4a341c");F(5,1.8,2.8,.5,"#4a341c");F(5.7,2.4,.8,1.5,"#b9c8d0");F(6.6,2.4,.8,1.5,"#b9c8d0");F(4,5.4,.9,.9,"#d9c28a")}
 else if(type==="harbor"){SH(3.6);
 F(1.2,4.4,6.6,3.6,"#7a5c3a");F(1.2,4.4,6.6,.5,"#6b4a2e");
 poly([[-.4,4.6],[4.5,.6],[9.4,4.6]],"#5d4426");
@@ -1186,7 +1188,7 @@ G.units.push(u);burst(x,y,type==="zombie"?"rad":type==="demon"?"fire":"ember",12
 if(type==="dragon"){log("monster","A dragon awakens. The skies burn.");announce("monster","A DRAGON AWAKENS","Fire will rain upon the villages");AU.roar()}
 else if(type==="demon"){log("monster","A demon claws its way into the world.");AU.roar()}return u}
 function sweepDead(){if(!G.deadCount)return;G.deadCount=0;G.units=G.units.filter(u=>!u._dead)}
-function killUnit(u,killer,cause){if(!u||u._dead)return;u._dead=true;G.deadCount++;
+function killUnit(u,killer,cause){if(!u||u._dead)return;u._dead=true;G.deadCount++;if(killer&&typeof killer==='object'&&killer.id!=null&&killer!==u)killer.kills=(killer.kills||0)+1;
 burst(u.x,u.y,cause==="nuke"||cause==="fire"?"ash":cause==="age"||cause==="unmade"?"gold":cause==="plague"?"rad":"blood",6,26);AU.death();
 if(u.v){const v=getVillage(u.v);if(v){v.deaths+=1;v.happy=clamp(v.happy-3,0,100);
 if(cause==="age"&&!u.mon){v.knowledge+=Math.min(120,u.age||0)*.55;if(u.role==="mage"){v.mages=Math.max(0,v.mages-1);log("info",`${u.name} the Mage passes into legend; their wisdom endures in ${v.name}.`)}}}}
@@ -1459,9 +1461,9 @@ const ERAS=["Tribal","Medieval","Industrial","Modern","Futuristic"],ERA_K=[0,60,
 function rebuildCustomEras(){ERAS.length=BASE_ERA_COUNT;ERA_K.length=BASE_ERA_COUNT;const valid=[];let last=ERA_K[ERA_K.length-1];for(const e of G.customEras){const knowledge=Math.floor(Number(e.knowledge)),name=plainText(e.name,32);if(name&&Number.isFinite(knowledge)&&knowledge>last){valid.push({name,knowledge});ERAS.push(name);ERA_K.push(knowledge);last=knowledge}}G.customEras=valid}
 function addCustomEra(name,knowledge){name=String(name||"").trim().slice(0,32);knowledge=Math.floor(Number(knowledge));if(!name||!Number.isFinite(knowledge)||knowledge<=ERA_K[ERA_K.length-1])throw new Error(`Era requires a name and a knowledge threshold above ${ERA_K[ERA_K.length-1]}.`);
 if(G.customEras.length>=8)throw new Error("This world already has eight custom eras.");pushUndo(`Before adding era ${name}`);const era={name,knowledge};G.customEras.push(era);rebuildCustomEras();G.codex.push({year:curYear(),title:`Era defined: ${name}`,text:`A new historical age begins at ${knowledge} knowledge.`});if(G.codex.length>100)G.codex.shift();log("info",`A new technology era is defined: ${esc(name)}.`);return Object.freeze({...era})}
-const BUILD_COST={house:{w:8,s:0,m:0},farm:{w:5,s:0,m:0},windmill:{w:14,s:6,m:0},ranch:{w:12,s:2,m:0},mine:{w:10,s:3,m:0},barracks:{w:12,s:6,m:0},shrine:{w:6,s:3,m:0},temple:{w:14,s:10,m:0},library:{w:12,s:8,m:0},factory:{w:16,s:12,m:8},airfield:{w:20,s:16,m:12},harbor:{w:14,s:10,m:2},
+const BUILD_COST={house:{w:8,s:0,m:0},pier:{w:7,s:0,m:0},farm:{w:5,s:0,m:0},windmill:{w:14,s:6,m:0},ranch:{w:12,s:2,m:0},mine:{w:10,s:3,m:0},barracks:{w:12,s:6,m:0},shrine:{w:6,s:3,m:0},temple:{w:14,s:10,m:0},library:{w:12,s:8,m:0},factory:{w:16,s:12,m:8},airfield:{w:20,s:16,m:12},harbor:{w:14,s:10,m:2},
  university:{w:20,s:16,m:6},bank:{w:18,s:14,m:10},powerplant:{w:24,s:20,m:18},cathedral:{w:26,s:28,m:8},monument:{w:24,s:34,m:6},stadium:{w:28,s:22,m:18}};
-const BUILD_HP={house:50,farm:50,windmill:70,ranch:60,mine:60,barracks:70,hall:120,shrine:40,temple:90,library:70,factory:90,airfield:100,ore:40,harbor:80,university:120,bank:100,powerplant:130,cathedral:150,monument:160,stadium:140};
+const BUILD_HP={house:50,pier:40,farm:50,windmill:70,ranch:60,mine:60,barracks:70,hall:120,shrine:40,temple:90,library:70,factory:90,airfield:100,ore:40,harbor:80,university:120,bank:100,powerplant:130,cathedral:150,monument:160,stadium:140};
 const BIG_STRUCTS=new Set(["windmill","ranch","hall","temple","factory","airfield","university","bank","powerplant","cathedral","monument","stadium"]);
 const GREAT_STRUCTS=new Set(["university","powerplant","cathedral","monument","stadium"]);
 function structSize(type){return GREAT_STRUCTS.has(type)?3:BIG_STRUCTS.has(type)?2:1}
@@ -1499,7 +1501,7 @@ const era=v.techEra|0;let n=1+(era>>1);while(n-->0&&q.length){if(R()<.3)continue
 function birthTick(v,k,md,us){if(G.units.length>=S.cap-2)return;let ad=0,par=null;for(let i=0;i<us.length;i++){const u=us[i];if(!u.mon&&u.role!=="settler"&&u.age>=18&&u.age<=50){ad++;if(!par||R()<.3)par=u}}
 if(ad<2)return;let hs=0;for(const h of v.houses)if(h.type==="house")hs++;if(v.pop>=hs*5+9||v.stock.food<2)return;
 if(R()>=ad*.009*(1+md.growth)*(v.happy>45?1:.4)*(k.gov==="tribal"?1.25:1))return;
-for(let b=R()<.1?2:1;b>0;b--){const c=spawnUnit(k.sp,k,par.x+RR(-5,5),par.y+RR(-5,5),"gatherer",v.id);if(!c)return;c.age=0;c.hp=c.max*.6;v.pop+=.8;k.births=(k.births||0)+1;v.births=(v.births||0)+1;burst(c.x,c.y-6,"gold",3,12)}
+for(let b=R()<.1?2:1;b>0;b--){const c=spawnUnit(k.sp,k,par.x+RR(-5,5),par.y+RR(-5,5),"gatherer",v.id);if(!c)return;c.age=0;c.hp=c.max*.6;c.parent=par.id;c.parentName=par.name;par.kids=(par.kids||0)+1;v.pop+=.8;k.births=(k.births||0)+1;v.births=(v.births||0)+1;burst(c.x,c.y-6,"gold",3,12)}
 if(!G.skip&&AU.gate("birth"+v.id,12000))log("birth","👶 A child is born in "+v.name+".")}
 function onEraAdvance(v){const e=v.techEra;
 log("birth",`⚒ ${v.name} enters the ${ERAS[e]} era!`);announce("crown","A NEW ERA DAWNS",`${v.name} enters the ${ERAS[e]} era`);AU.chime();
@@ -1518,15 +1520,15 @@ function spawnJet(k,v){G.jets.push({x:v.x*T+4,y:v.y*T-24,ang:R()*TAU,spd:66+RR(0
 log("war",`✈ A fighter jet launches from ${v.name}.`);AU.whoosh()}
 function villageTick(v){const k=G.kingdoms[v.k];if(!k||!k.alive)return;
 const md=k.mods||civMods(k);
-const H=v.houses;let wms=0,rans=0,mins=0,farms=0,facs=0,libs=0,temples=0,shrines=0,houses=0,barracksN=0,airfields=0,harbors=0,univs=0,banks=0,powers=0,cathedrals=0,monuments=0,stadiums=0,hall=null;
-for(let i=0;i<H.length;i++){const t2=H[i].type;if(t2==="farm")farms++;else if(t2==="windmill")wms++;else if(t2==="ranch")rans++;else if(t2==="mine")mins++;else if(t2==="factory")facs++;else if(t2==="library")libs++;else if(t2==="temple")temples++;else if(t2==="shrine")shrines++;else if(t2==="house")houses++;else if(t2==="barracks")barracksN++;else if(t2==="airfield")airfields++;else if(t2==="harbor")harbors++;else if(t2==="university")univs++;else if(t2==="bank")banks++;else if(t2==="powerplant")powers++;else if(t2==="cathedral")cathedrals++;else if(t2==="monument")monuments++;else if(t2==="stadium")stadiums++;else if(t2==="hall"&&!hall)hall=H[i]}
+const H=v.houses;let piers=0,wms=0,rans=0,mins=0,farms=0,facs=0,libs=0,temples=0,shrines=0,houses=0,barracksN=0,airfields=0,harbors=0,univs=0,banks=0,powers=0,cathedrals=0,monuments=0,stadiums=0,hall=null;
+for(let i=0;i<H.length;i++){const t2=H[i].type;if(t2==="farm")farms++;else if(t2==="pier")piers++;else if(t2==="windmill")wms++;else if(t2==="ranch")rans++;else if(t2==="mine")mins++;else if(t2==="factory")facs++;else if(t2==="library")libs++;else if(t2==="temple")temples++;else if(t2==="shrine")shrines++;else if(t2==="house")houses++;else if(t2==="barracks")barracksN++;else if(t2==="airfield")airfields++;else if(t2==="harbor")harbors++;else if(t2==="university")univs++;else if(t2==="bank")banks++;else if(t2==="powerplant")powers++;else if(t2==="cathedral")cathedrals++;else if(t2==="monument")monuments++;else if(t2==="stadium")stadiums++;else if(t2==="hall"&&!hall)hall=H[i]}
 const harvest=climateYield(v);
 v.stock.food=Math.max(0,v.stock.food+(farms*.2*(1+md.growth*.5)+wms*.9*(1+md.growth*.5)+rans*.5)*harvest+facs*.12-v.pop*.028);
 v.stock.wood=Math.min(240,v.stock.wood+facs*.16*(1+md.metal*.35));v.stock.stone=Math.min(160,v.stock.stone+facs*.12);v.stock.metal=Math.min(120,v.stock.metal+facs*.1*(1+md.metal));
 if(mins){const q=Math.min(mins,4);v.stock.stone=Math.min(160,v.stock.stone+q*.24);v.stock.metal=Math.min(120,v.stock.metal+q*.16*(1+md.metal*.5))}
 if(rans&&G.deer.length<260&&R()<.06){const rh=H.find(h=>h.type==="ranch"&&(h.herd||0)<4);if(rh){rh.herd=(rh.herd||0)+1;G.deer.push({type:"sheep",x:rh.x*T+8,y:rh.y*T+10,vx:0,vy:0,t:1,hp:10})}}
 v.coast=false;for(let dy=-4;dy<=4&&!v.coast;dy++)for(let dx=-4;dx<=4;dx++){if(inB(v.x+dx,v.y+dy)){const tt=G.tiles[idx(v.x+dx,v.y+dy)];if(tt===TT.WATER||tt===TT.DEEP){v.coast=true;break}}}
-v.wealth=Math.min(600,(v.wealth||0)+(mins*.03+rans*.02+wms*.02+facs*.06+farms*.015+(v.happy>70?.02:0)+harbors*.04+banks*.09)*(1+md.wealth+md.trade*.5));
+v.wealth=Math.min(600,(v.wealth||0)+(mins*.03+rans*.02+wms*.02+facs*.06+farms*.015+(v.happy>70?.02:0)+harbors*.04+piers*.03+banks*.09)*(1+md.wealth+md.trade*.5));
 const cap=houses*4+6;
 if(v.stock.food>v.pop*1.5&&v.pop<cap)v.pop+=.14*(1+md.growth);if(v.stock.food<=0){v.pop=Math.max(2,v.pop-.06);v.happy-=1.2}
 v.deaths=Math.max(0,v.deaths-.15);if(v.blessT>0)v.blessT--;
@@ -1560,11 +1562,11 @@ if(!v.project){const wantH=Math.min(24,Math.ceil(v.pop/4)+1),wantF=Math.min(4,1+
  else if(v.techEra>=2&&libs<wantLib&&v.pop>=12&&v.stock.wood>=12&&v.stock.stone>=8)type="library";
  else if(v.techEra>=3&&airfields<wantAir&&v.pop>=16&&v.stock.wood>=20&&v.stock.stone>=16&&v.stock.metal>=12)type="airfield";
  else if(!shrines&&v.religion!=null&&v.stock.wood>=6&&v.stock.stone>=3)type="shrine";
- else if(v.techEra>=1&&wms<1+Math.floor(v.pop/22)&&v.pop>=7&&houses>=2&&v.stock.wood>=14&&v.stock.stone>=6)type="windmill";else if(rans<1+Math.floor(v.pop/24)&&v.pop>=9&&houses>=Math.min(wantH,4)&&v.stock.wood>=12&&v.stock.stone>=2)type="ranch";else if(mins<Math.min(3,1+Math.floor(v.pop/16))&&v.pop>=8&&houses>=Math.min(wantH,3)&&v.stock.wood>=10&&v.stock.stone>=3&&!(v.nmT&&G.time-v.nmT<40))type="mine";else if(houses<wantH&&v.stock.wood>=8)type="house";
+ else if(v.techEra>=1&&wms<1+Math.floor(v.pop/22)&&v.pop>=7&&houses>=2&&v.stock.wood>=14&&v.stock.stone>=6)type="windmill";else if(v.coast&&!piers&&!harbors&&v.pop>=6&&houses>=2&&v.stock.wood>=7)type="pier";else if(rans<1+Math.floor(v.pop/24)&&v.pop>=9&&houses>=Math.min(wantH,4)&&v.stock.wood>=12&&v.stock.stone>=2)type="ranch";else if(mins<Math.min(3,1+Math.floor(v.pop/16))&&v.pop>=8&&houses>=Math.min(wantH,3)&&v.stock.wood>=10&&v.stock.stone>=3&&!(v.nmT&&G.time-v.nmT<40))type="mine";else if(houses<wantH&&v.stock.wood>=8)type="house";
  else if(farms<wantF&&v.stock.wood>=5)type="farm";
  else if((k.wars.size||v.pop>14)&&barracksN<1+Math.floor(v.pop/24)&&v.stock.wood>=12&&v.stock.stone>=6)type="barracks";
  if(type){let site=null;
- if(type==="harbor")site=harborSpot(v);else if(type==="mine")site=mineSpot(v);else{const size=structSize(type);site=buildSpot(v,2,size)}
+ if(type==="harbor"||type==="pier")site=harborSpot(v);else if(type==="mine")site=mineSpot(v);else{const size=structSize(type);site=buildSpot(v,2,size)}
  if(!site&&type!=="house"&&v.stock.wood>=8&&houses<wantH+2){type="house";site=buildSpot(v,2,1)}
  if(!site&&type!=="farm"&&v.stock.wood>=5&&farms<wantF+2){type="farm";site=buildSpot(v,2,1)}
  if(site){const z=structSize(type);v.project={type,x:site.x,y:site.y,progress:0,need:z===1?9:z===2?22:40,speed:1+md.build}}}}
@@ -1594,7 +1596,10 @@ if(v.techEra>=1&&harbors&&G.ships.filter(s=>s.kind==="trade").length<8&&R()<(k.g
 if(v.techEra>=1&&G.trades.filter(t2=>t2.mode==="land").length<6&&R()<(k.gov==="republic"?.05:.02))spawnCaravan(v,k);
 if(v.techEra>=3&&(airfields||v===capital(k))&&G.trades.filter(t2=>t2.mode==="air").length<3&&R()<.02)spawnAirTrade(v,k);
 if(v.techEra>=1&&harbors&&v.pop>=18&&G.units.length<S.cap-8&&G.ships.filter(s=>s.kind==="transport").length<2&&R()<.012)spawnColonistShip(v,k);
-if(v.techEra>=1&&harbors&&k.wars.size&&G.ships.filter(s=>s.kind==="raid").length<2&&R()<.015)spawnRaidShip(v,k)}
+if(v.techEra>=1&&harbors&&k.wars.size&&G.ships.filter(s=>s.kind==="raid").length<2&&R()<.015)spawnRaidShip(v,k);
+if(v.coast&&v.pop>=10&&G.units.length<S.cap-8&&!(v.seaT>G.time-80)&&G.ships.filter(s=>s.kind==="raft"||s.kind==="transport").length<5&&R()<.035){v.seaT=G.time;if(v.techEra>=1&&harbors)spawnColonistShip(v,k,true);else spawnRaft(v,k)}
+if(v.coast&&!harbors&&G.fish.length&&G.ships.filter(s=>s.kind==="fish"&&s.v===v.id).length<1&&R()<.05)spawnFisher(v,k,true);
+if(v.coast&&!harbors&&v.pop>=5&&G.ships.filter(s=>s.kind==="trade"&&s.raft).length<10&&G.ships.filter(s=>s.kind==="trade"&&s.v===v.id).length<2&&R()<(piers?.09:.04))spawnTradeShip(v,k,true)}
 function ambitionProgress(k,m){switch(k.goal){
  case "hegemony":return clamp((m.army/Math.max(4,m.vs*7))*55+k.wars.size*14,0,100);
  case "prosperity":return clamp((k.wealth||0)/6,0,100);
@@ -1733,30 +1738,32 @@ path.reverse();if(waterCache.size>260)waterCache.clear();waterCache.set(ck,path)
 function harborSpot(v){for(let r=1;r<7;r++)for(let a=0;a<14;a++){const x=Math.round(v.x+Math.cos(a/14*TAU)*r),y=Math.round(v.y+Math.sin(a/14*TAU)*r);
 if(!suitable(x,y)||G.structs.has(idx(x,y))||G.road[idx(x,y)])continue;if(waterAdjacent(x,y))return{x,y}}return null}
 function shipSpawnPoint(v){const hv=v.houses.find(h=>h.type==="harbor");if(!hv)return null;return waterAdjacent(hv.x,hv.y)||coastNear(hv.x,hv.y,1)}
-function tradeReward(a,b,mode){if(!a||!b)return;const w=mode==="air"?10:mode==="sea"?8:6;
+function tradeReward(a,b,mode){if(!a||!b)return;const w=mode==="air"?10:mode==="sea"?8:mode==="raft"?7:6,early=(a.techEra|0)===0||(b.techEra|0)===0?1.7:1;
 a.wealth=Math.min(400,(a.wealth||0)+w);b.wealth=Math.min(400,(b.wealth||0)+w);
 a.stock.food+=4;b.stock.food+=4;a.stock.stone+=2;b.stock.stone+=2;
 a.stock.metal=Math.min(120,(a.stock.metal||0)+2);b.stock.metal=Math.min(120,(b.stock.metal||0)+2);
 a.happy=clamp(a.happy+3,0,100);b.happy=clamp(b.happy+3,0,100);
-a.knowledge=(a.knowledge||0)+.9;b.knowledge=(b.knowledge||0)+.9;
+a.knowledge=(a.knowledge||0)+.9*early;b.knowledge=(b.knowledge||0)+.9*early;
+{const lo=(a.knowledge||0)<(b.knowledge||0)?a:b,hi=lo===a?b:a,gap=(hi.knowledge||0)-(lo.knowledge||0);if(gap>0)lo.knowledge+=Math.min(9,gap*.06*early)}
+for(const key of["wood","stone","metal"]){const d=(a.stock[key]||0)-(b.stock[key]||0);if(Math.abs(d)>8){const m=Math.min(5,Math.abs(d)/4);if(d>0){a.stock[key]-=m;b.stock[key]=(b.stock[key]||0)+m}else{b.stock[key]-=m;a.stock[key]=(a.stock[key]||0)+m}}}
 burst(a.x*T+4,a.y*T+4,"gold",6,24);burst(b.x*T+4,b.y*T+4,"gold",6,24);
 if(a.k!==b.k&&a.k!=null&&b.k!=null){const key=Math.min(a.k,b.k)+"_"+Math.max(a.k,b.k);G.tradeRel[key]=Math.min(40,(G.tradeRel[key]||0)+4)}
-if(R()<.07)log("info",mode==="air"?`✈ A cargo airship from ${b.name} reaches ${a.name} — trade prospers.`:mode==="sea"?`⛵ A merchant ship from ${b.name} docks at ${a.name} — trade prospers.`:`🐫 A caravan from ${b.name} arrives at ${a.name} — trade prospers.`)}
-function spawnFisher(v,k){const w0=shipSpawnPoint(v);if(!w0)return;
+if(R()<(mode==="raft"?.12:.07))log("info",mode==="air"?`✈ A cargo airship from ${b.name} reaches ${a.name} — trade prospers.`:mode==="raft"?`🛶 A trade raft from ${b.name} beaches at ${a.name} — goods and ideas change hands.`:mode==="sea"?`⛵ A merchant ship from ${b.name} docks at ${a.name} — trade prospers.`:`🐫 A caravan from ${b.name} arrives at ${a.name} — trade prospers.`)}
+function spawnFisher(v,k,raft){const w0=raft?raftPort(v):shipSpawnPoint(v);if(!w0)return;
 let best=null,bd=1e9,bp=null;
 for(const sch of G.fish){const d=(sch.x-v.x)**2+(sch.y-v.y)**2;if(d>=bd)continue;
 const p=waterPath(w0.x,w0.y,sch.x,sch.y);if(p&&p.length){bd=d;best=sch;bp=p}}
 if(!best)return;
-G.ships.push({kind:"fish",k:k.id,v:v.id,x:w0.x*T+4,y:w0.y*T+4,ang:R()*TAU,spd:14,path:bp,pi:0,state:"sail",home:{x:w0.x,y:w0.y},fsch:best,t:R()*9,bob:R()*TAU,wait:0,prog:0})}
-function spawnTradeShip(v,k){const w0=shipSpawnPoint(v);if(!w0)return;
+G.ships.push({kind:"fish",raft:raft?1:0,k:k.id,v:v.id,x:w0.x*T+4,y:w0.y*T+4,ang:R()*TAU,spd:raft?9:14,path:bp,pi:0,state:"sail",home:{x:w0.x,y:w0.y},fsch:best,t:R()*9,bob:R()*TAU,wait:0,prog:0})}
+function spawnTradeShip(v,k,raft){const w0=raft?raftPort(v):shipSpawnPoint(v);if(!w0)return;
 let best=null,bd=1e9;
 for(const o of G.villages){if(o===v)continue;const ok2=G.kingdoms[o.k];
 if(!ok2||!ok2.alive)continue;if(o.k!==v.k&&(k.wars.has(o.k)||getRel(k,ok2)<-15))continue;
-if(!o.houses.some(h=>h.type==="harbor"))continue;
-const d=(o.x-v.x)**2+(o.y-v.y)**2;if(d<bd){bd=d;best=o}}
-if(!best)return;const w1=shipSpawnPoint(best);if(!w1)return;
-const p=waterPath(w0.x,w0.y,w1.x,w1.y);if(!p||!p.length)return;
-G.ships.push({kind:"trade",k:k.id,v:v.id,vb:best.id,x:w0.x*T+4,y:w0.y*T+4,ang:R()*TAU,spd:16,path:p,pi:0,state:"sail",t:R()*9,bob:R()*TAU,wait:RR(.4,1.5)});
+if(raft?!o.coast:!o.houses.some(h=>h.type==="harbor"))continue;
+const d=((o.x-v.x)**2+(o.y-v.y)**2)*(raft&&o.k===v.k?1.5:1);if(raft&&d>3600)continue;if(d<bd){bd=d;best=o}}
+if(!best)return;const w1=raft?raftPort(best):shipSpawnPoint(best);if(!w1)return;
+const p=waterPath(w0.x,w0.y,w1.x,w1.y);if(!p||!p.length||(raft&&p.length>100))return;
+G.ships.push({kind:"trade",raft:raft?1:0,k:k.id,v:v.id,vb:best.id,x:w0.x*T+4,y:w0.y*T+4,ang:R()*TAU,spd:raft?10:16,path:p,pi:0,state:"sail",t:R()*9,bob:R()*TAU,wait:RR(.4,1.5)});
 if(R()<.3)log("ally",`⛵ ${v.name} opens a trade route by sea with ${best.name}.`)}
 function spawnCaravan(v,k){let best=null,bd=1e9;
 for(const o of G.villages){if(o===v)continue;const ok2=G.kingdoms[o.k];
@@ -1772,11 +1779,20 @@ const d=(o.x-v.x)**2+(o.y-v.y)**2;if(d<bd&&d>30*30){bd=d;best=o}}
 if(!best)return;
 G.trades.push({mode:"air",k:k.id,va:v.id,vb:best.id,x:v.x*T+4,y:v.y*T+4,ang:0,spd:24,state:"go",dir:0,t:R()*9,wait:.4});
 if(R()<.5)log("ally",`✈ ${v.name} sends a cargo airship to ${best.name}.`)}
-function spawnColonistShip(v,k){const site=findSite(clamp(Math.round(v.x+RR(-95,95)),3,G.W-4),clamp(Math.round(v.y+RR(-95,95)),3,G.H-4));
-if(!site||Math.hypot(site.x-v.x,site.y-v.y)<40)return;
+/* ---- SEA TRAVEL: a site across water that cannot be walked to, crews taken from the village, and tribal rafts ---- */
+function raftPort(v){const h=v.houses.find(h=>h.type==='pier'||h.type==='harbor');return(h&&waterAdjacent(h.x,h.y))||coastNear(v.x,v.y,7)}
+function seaSite(v){for(let t=0;t<12;t++){const a=R()*TAU,r=RR(7,t<6?32:70),px=clamp(Math.round(v.x+Math.cos(a)*r),3,G.W-4),py=clamp(Math.round(v.y+Math.sin(a)*r),3,G.H-4),site=findSite(px,py);
+if(!site||Math.hypot(site.x-v.x,site.y-v.y)<7)continue;if(findPath(v.x,v.y,site.x,site.y,650))continue;return site}return null}
+function takeCrew(v,n){let c=0;for(const u of G.units){if(c>=n)break;if(u.v===v.id&&!u._dead&&!u.mon&&u.role==="gatherer"&&u.age>=16){u._dead=true;G.deadCount++;c++;burst(u.x,u.y,"dust",3,14)}}if(c)v.pop=Math.max(3,v.pop-c);return c}
+function spawnRaft(v,k){if(v.stock.wood<8)return false;const site=seaSite(v);if(!site)return false;const w0=raftPort(v),w1=waterAdjacent(site.x,site.y)||coastNear(site.x,site.y,3);if(!w0||!w1)return false;
+const p=waterPath(w0.x,w0.y,w1.x,w1.y);if(!p||!p.length||p.length>110)return false;const n=takeCrew(v,2+(R()<.5?1:0));if(!n)return false;v.stock.wood-=8;
+G.ships.push({kind:"raft",k:k.id,v:v.id,x:w0.x*T+4,y:w0.y*T+4,ang:0,spd:9,path:p,pi:0,state:"sail",tx:w1.x,ty:w1.y,sx:site.x,sy:site.y,load:n,t:R()*9,bob:R()*TAU,wait:0});
+log("info","🛶 "+v.name+" lashes together a raft and sets out across the water.");AU.whoosh();return true}
+function spawnColonistShip(v,k,near){const site=near?seaSite(v):findSite(clamp(Math.round(v.x+RR(-95,95)),3,G.W-4),clamp(Math.round(v.y+RR(-95,95)),3,G.H-4));
+if(!site||(!near&&Math.hypot(site.x-v.x,site.y-v.y)<40))return;
 const w0=shipSpawnPoint(v)||coastNear(v.x,v.y,5),w1=waterAdjacent(site.x,site.y)||coastNear(site.x,site.y,3);
 if(!w0||!w1)return;const p=waterPath(w0.x,w0.y,w1.x,w1.y);if(!p||!p.length)return;
-G.ships.push({kind:"transport",k:k.id,v:v.id,x:w0.x*T+4,y:w0.y*T+4,ang:0,spd:15,path:p,pi:0,state:"sail",tx:w1.x,ty:w1.y,sx:site.x,sy:site.y,load:3,t:R()*9,bob:R()*TAU,wait:0});
+G.ships.push({kind:"transport",k:k.id,v:v.id,x:w0.x*T+4,y:w0.y*T+4,ang:0,spd:15,path:p,pi:0,state:"sail",tx:w1.x,ty:w1.y,sx:site.x,sy:site.y,load:Math.max(2,takeCrew(v,3)),t:R()*9,bob:R()*TAU,wait:0});
 log("info",`⛵ ${v.name} launches a colonist ship toward distant shores.`);AU.whoosh()}
 function spawnRaidShip(v,k){const foes=G.villages.filter(o=>k.wars.has(o.k));if(!foes.length)return;
 const target=pick(foes),w0=shipSpawnPoint(v),w1=waterAdjacent(target.x,target.y)||coastNear(target.x,target.y,4);
@@ -1786,7 +1802,7 @@ log("war",`⚔ ${v.name} sends a raid longship toward ${target.name}.`)}
 function shipTick(dt){if(dt<=0)return;
 for(let i=G.ships.length-1;i>=0;i--){const s=G.ships[i],v=getVillage(s.v),k=s.k!=null?G.kingdoms[s.k]:null;
 if(!v||!k||!k.alive){G.ships.splice(i,1);continue}
-if((s.kind==="fish"||s.kind==="trade")&&!v.houses.some(h=>h.type==="harbor")){G.ships.splice(i,1);continue}
+if((s.kind==="fish"||s.kind==="trade")&&!v.houses.some(h=>h.type==="harbor")&&!(s.raft&&v.coast)){G.ships.splice(i,1);continue}
 if(s.kind==="trade"){const ov=getVillage(s.vb);if(!ov||(s.k!==ov.k&&k.wars.has(ov.k))){G.ships.splice(i,1);continue}}
 if(s.wait>0){s.wait-=dt;continue}
 if(s.state==="fish"){s.t+=dt;
@@ -1802,22 +1818,22 @@ if(s.kind==="fish"){let best=null,bd=1e9,bp=null;
 for(const sch of G.fish){const d=(sch.x-v.x)**2+(sch.y-v.y)**2;if(d>=bd)continue;
 const p=waterPath(clamp((s.x/T)|0,0,G.W-1),clamp((s.y/T)|0,0,G.H-1),sch.x,sch.y);if(p&&p.length){bd=d;best=sch;bp=p}}
 if(!best){G.ships.splice(i,1);continue}s.fsch=best;s.path=bp;s.pi=0;s.state="sail";continue}
-if(s.kind==="trade"){const ov=getVillage(s.vb),w1=ov?shipSpawnPoint(ov):null;
+if(s.kind==="trade"){const ov=getVillage(s.vb),w1=ov?(s.raft?raftPort(ov):shipSpawnPoint(ov)):null;
 const p=w1?waterPath(clamp((s.x/T)|0,0,G.W-1),clamp((s.y/T)|0,0,G.H-1),w1.x,w1.y):null;
 if(!p){G.ships.splice(i,1);continue}s.path=p;s.pi=0;continue}
-if(s.kind==="transport"||s.kind==="raid"){const p=waterPath(clamp((s.x/T)|0,0,G.W-1),clamp((s.y/T)|0,0,G.H-1),s.tx,s.ty);
+if(s.kind==="transport"||s.kind==="raid"||s.kind==="raft"){const p=waterPath(clamp((s.x/T)|0,0,G.W-1),clamp((s.y/T)|0,0,G.H-1),s.tx,s.ty);
 if(!p){G.ships.splice(i,1);continue}s.path=p;s.pi=0;continue}}
 const n=s.path[s.pi],dx=n.x-s.x,dy=n.y-s.y,d=Math.hypot(dx,dy)||1,step=s.spd*dt;
 if(d<=step){s.x=n.x;s.y=n.y;s.pi++;
 if(s.pi>=s.path.length){s.path=null;
-if(s.kind==="trade"){tradeReward(v,getVillage(s.vb),"sea");const tmp=s.v;s.v=s.vb;s.vb=tmp;s.wait=RR(.8,2)}
+if(s.kind==="trade"){tradeReward(v,getVillage(s.vb),s.raft?"raft":"sea");const tmp=s.v;s.v=s.vb;s.vb=tmp;s.wait=RR(.8,2)}
 else if(s.kind==="fish"&&s.state==="return"){s.state="sail";s.wait=RR(.6,1.6)}
 else if(s.kind==="fish"){s.state="fish";s.prog=0}
 else{let land=null;
 outer:for(let dy2=-3;dy2<=3;dy2++)for(let dx2=-3;dx2<=3;dx2++){const x=s.tx+dx2,y=s.ty+dy2;
 if(inB(x,y)&&walk(G.tiles[idx(x,y)])&&!G.structs.has(idx(x,y))){land={x,y};break outer}}
 if(land){const k2=G.kingdoms[s.k];
-if(s.kind==="transport"){const gid=G.nextId++;G.groups[gid]={site:{x:s.sx,y:s.sy}};
+if(s.kind==="transport"||s.kind==="raft"){const gid=G.nextId++;G.groups[gid]={site:{x:s.sx,y:s.sy}};
 for(let q=0;q<s.load;q++){const u=spawnUnit(k2.sp,k2,land.x*T+4+RR(-7,7),land.y*T+4+RR(-7,7),"settler",null);if(u){u.group=gid;burst(u.x,u.y,"gold",3,16)}}
 log("info",`⛵ Colonists from ${v.name} land on distant shores.`)}
 else{for(let q=0;q<s.load;q++){const u=spawnUnit(k2.sp,k2,land.x*T+4+RR(-7,7),land.y*T+4+RR(-7,7),"soldier",null);if(u){u.raid=true;burst(u.x,u.y,"spark",3,16)}}
@@ -1825,6 +1841,28 @@ log("war",`⚔ Raiders from ${v.name} storm ashore!`)}}
 G.ships.splice(i,1);continue}}}
 else{s.x+=dx/d*step;s.y+=dy/d*step;const ta=Math.atan2(dy,dx);let da=ta-s.ang;while(da>Math.PI)da-=TAU;while(da<-Math.PI)da+=TAU;s.ang+=da*Math.min(1,dt*5)}
 if(R()<.04)spawnP(s.x-Math.cos(s.ang)*6,s.y-Math.sin(s.ang)*6,RR(-2,2),RR(-1,1),RR(.4,.8),RR(1.5,2.4),"foam",{a:.65})}}
+/* side-view boats: log rafts, fishing dories, merchant cogs/steamers, colonist galleons, raid longships — with wake, passengers and a kingdom flag */
+function drawBoat(s,kc,t,era){const kind=s.kind,raft=kind==="raft"||((kind==="fish"||kind==="trade")&&s.raft),dir=Math.cos(s.ang||0)>=0?1:-1,ph=s.bob||0,big=kind==="trade"||kind==="transport"?1.12:1,moving=s.path&&!(s.wait>0)&&s.state!=="fish",
+F=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)},person=(x,y,c)=>{F(x,y-1.5,1.5,3,c);F(x+.1,y-2.9,1.3,1.3,"#e8c9a0")};
+ctx.save();ctx.translate(s.x,s.y);ctx.fillStyle="rgba(8,28,48,.24)";ctx.beginPath();ctx.ellipse(0,4,raft?8.5:12*big,2.1,0,0,TAU);ctx.fill();
+if(moving){ctx.strokeStyle="rgba(255,255,255,.4)";ctx.lineWidth=.8;for(let q=0;q<2;q++){ctx.beginPath();ctx.moveTo(-dir*9,3.4);ctx.lineTo(-dir*(17+q*4),3.4+(q?2.6:-2.2));ctx.stroke()}}
+ctx.translate(0,Math.sin(t*2.2+ph)*.8);ctx.rotate(Math.sin(t*1.7+ph)*.05);ctx.scale(dir*big,big);
+if(raft){for(let q=0;q<5;q++)F(-8,-1.6+q*1.15,16,1.05,q%2?"#8a6a3c":"#9a7846");F(8,-1.6,.9,5.6,"#6b4a28");F(-8.9,-1.6,.9,5.6,"#6b4a28");F(-4.5,-1.7,.9,5.5,"#d9c28a");F(3,-1.7,.9,5.5,"#d9c28a");
+if(kind==="raft"||kind==="trade"){F(0,-10,.9,8.6,"#4a341c");ctx.fillStyle="#eadfc4";ctx.beginPath();ctx.moveTo(.9,-9.6);ctx.lineTo(7,-6.8);ctx.lineTo(.9,-3);ctx.closePath();ctx.fill();ctx.fillStyle=kc;ctx.beginPath();ctx.moveTo(.9,-7.8);ctx.lineTo(4.6,-6.6);ctx.lineTo(.9,-5.6);ctx.closePath();ctx.fill();
+if(kind==="raft"){for(let q=0;q<Math.min(4,s.load||2);q++)person(-7+q*3.2,-1.6,q%2?kc:shade(kc,.8))}else{F(-7,-4.4,3.4,2.8,"#c9a25a");F(-3.4,-5.6,3,4,"#b8924a");F(-7,-4.4,3.4,.6,"#d8b36a");F(2,-3.8,3.2,2.2,"#d8c9a0");F(5.4,-3.2,2.4,1.6,"#7a5a3a");F(4.2,-3.8,1,1.2,"#c2573a");person(-8,-1.6,kc)}}
+else{person(-3,-1.6,kc);ctx.strokeStyle="#d9d2b8";ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-1.5,-3.6);ctx.lineTo(7,-8);ctx.stroke();ctx.strokeStyle="rgba(220,235,245,.7)";ctx.beginPath();ctx.moveTo(7,-8);ctx.lineTo(7,-3);ctx.stroke();F(3,-3.2,3,1.8,"#c9a25a")}}
+else{const L=kind==="raid"?13:kind==="fish"?9:12;ctx.fillStyle=kind==="raid"?"#4a3420":kind==="trade"&&era>=3?"#59606e":kind==="fish"?"#6b4a28":"#5d4426";
+ctx.beginPath();ctx.moveTo(-L,-2.6);ctx.lineTo(L,kind==="raid"?-4.4:-3.2);ctx.quadraticCurveTo(L-3,3.9,0,3.9);ctx.quadraticCurveTo(-L+3,3.9,-L,-2.6);ctx.closePath();ctx.fill();F(-L+1,-2.6,2*L-2,.9,"#8a6a3c");F(-L+3,.7,2*L-6,.7,"rgba(0,0,0,.2)");
+if(kind==="fish"){person(-1,-2.6,kc);ctx.strokeStyle="#d9d2b8";ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(.5,-4.8);ctx.lineTo(8.5,-9);ctx.stroke();F(-7,-4.6,3,2,"#c9a25a");F(-L,-6.5,.8,4,"#3d2c16");F(-L+.8,-6.5,2.6,1.6,kc)}
+else if(kind==="trade"){F(-.5,-15,1,12.4,"#3d2c16");F(-6.6,-14.6,13.2,.9,"#3d2c16");F(-6,-13.8,12,9,"#efe6cc");F(-6,-10.2,12,2.2,kc);F(2,-13.8,4,9,"rgba(0,0,0,.08)");
+ctx.fillStyle=kc;ctx.beginPath();ctx.moveTo(.5,-15);ctx.lineTo(.5,-17.6);ctx.lineTo(5,-16.3);ctx.closePath();ctx.fill();F(6,-5.3,3.4,2.7,"#c9a25a");F(7,-7.6,2.1,2.3,"#b8924a");F(-10,-5,2.8,2.4,"#c9a25a");
+if(era>=2){F(-9.5,-9,3,6.4,"#3a3f4b");F(-9.5,-9,3,1.1,"#c23b4a");if(R()<.025)spawnP(s.x-dir*10*big,s.y-12,RR(-3,3),RR(-7,-3),RR(.8,1.4),2.4,"smoke",{a:.5})}}
+else if(kind==="transport"){F(-5.5,-14,1,11.4,"#3d2c16");F(3.5,-12,1,9.4,"#3d2c16");F(-9.4,-13.4,8.8,6.6,"#efe6cc");F(-9.4,-10.4,8.8,1.5,kc);F(.2,-11.4,7.6,5.6,"#efe6cc");F(.2,-8.8,7.6,1.3,kc);
+for(let q=0;q<Math.min(5,s.load||3);q++)person(-8+q*3.4,-2.6,q%2?shade(kc,1.2):"#d8d2c0");ctx.fillStyle=kc;ctx.beginPath();ctx.moveTo(-5,-14);ctx.lineTo(-5,-16.6);ctx.lineTo(-.4,-15.3);ctx.closePath();ctx.fill()}
+else{F(-.5,-12.6,1,10,"#3d2c16");F(-5,-12,10,6.6,"#efe6cc");for(let q=0;q<5;q++)F(-5+q*2,-12,1,6.6,q%2?"#c23b4a":kc);F(L-1,-8.6,1.6,5.2,"#4a3420");F(L,-9.6,2.6,1.7,"#4a3420");F(L+1.6,-8.5,1,.8,"#c23b4a");F(-L-1,-6.4,1.4,3.6,"#4a3420");
+for(let q=0;q<6;q++){ctx.fillStyle=q%2?"#e8e4d0":"#c23b4a";ctx.beginPath();ctx.arc(-9+q*3.6,-.3,1.3,0,TAU);ctx.fill()}
+for(let q=0;q<Math.min(4,s.load||4);q++){F(-8+q*3.8,-5.2,1.5,2.7,"#2a2a30");F(-8+q*3.8,-6.4,1.5,1.3,"#b9bcc4")}}}
+ctx.restore()}
 function tradeTick(dt){if(dt<=0)return;
 for(let i=G.trades.length-1;i>=0;i--){const t=G.trades[i],va=getVillage(t.va),vb=getVillage(t.vb),k=G.kingdoms[t.k];
 if(!va||!vb||!k||!k.alive){G.trades.splice(i,1);continue}
@@ -2092,10 +2130,10 @@ kingdoms:G.kingdoms.map(k=>({id:k.id,name:k.name,sp:k.sp,color:k.color,agg:k.agg
 wars:G.wars.map(w=>({...w})),villages:G.villages.map(v=>({id:v.id,k:v.k,x:v.x,y:v.y,name:v.name,pop:v.pop,stock:{food:v.stock.food,wood:v.stock.wood,stone:v.stock.stone,metal:v.stock.metal||0},happy:v.happy,radius:v.radius,roadTo:v.roadTo,roadDone:v.roadDone,lastExp:v.lastExp,
 techEra:v.techEra|0,knowledge:v.knowledge||0,resGathered:{food:v.resGathered.food||0,wood:v.resGathered.wood||0,stone:v.resGathered.stone||0,metal:v.resGathered.metal||0},religion:v.religion==null?null:v.religion,faith:v.faith||0,founded:v.founded||0,mages:v.mages||0,wealth:v.wealth||0,coast:!!v.coast,
 houses:v.houses.map(h=>({type:h.type,x:h.x,y:h.y,hp:h.hp,max:h.max}))})),
-units:G.units.filter(u=>!u._dead).map(u=>({id:u.id,ideaId:u.ideaId||null,sp:u.sp,k:u.k,v:u.v,role:u.role,mon:u.mon,name:u.name,x:u.x,y:u.y,hp:u.hp,max:u.max,spd:u.spd,born:u.born,baseAge:u.baseAge,life:u.life,age:u.age||0,lifespan:u.lifespan||0,faith:u.faith||0,mcd:u.mcd||0,plag:u.plag||0,curse:u.curse||0})),
+units:G.units.filter(u=>!u._dead).map(u=>({id:u.id,ideaId:u.ideaId||null,sp:u.sp,k:u.k,v:u.v,role:u.role,mon:u.mon,name:u.name,x:u.x,y:u.y,hp:u.hp,max:u.max,spd:u.spd,born:u.born,baseAge:u.baseAge,life:u.life,age:u.age||0,lifespan:u.lifespan||0,faith:u.faith||0,mcd:u.mcd||0,plag:u.plag||0,curse:u.curse||0,kills:u.kills||0,kids:u.kids||0,parent:u.parent||0,parentName:u.parentName||""})),
 ores:G.ores.map(o=>({x:o.x,y:o.y,amt:o.amt,sub:o.sub||"iron"})),deer:G.deer.map(d=>({x:d.x,y:d.y,hp:d.hp,type:d.type||"deer"})),
 fish:G.fish.map(f=>({x:f.x,y:f.y,amt:f.amt,t:f.t||0})),
-ships:G.ships.map(s=>({kind:s.kind,k:s.k,v:s.v,vb:s.vb,x:s.x,y:s.y,ang:s.ang,spd:s.spd,state:s.state,tx:s.tx,ty:s.ty,sx:s.sx,sy:s.sy,load:s.load||0,home:s.home||null,wait:s.wait||0})),
+ships:G.ships.map(s=>({raft:s.raft?1:0,kind:s.kind,k:s.k,v:s.v,vb:s.vb,x:s.x,y:s.y,ang:s.ang,spd:s.spd,state:s.state,tx:s.tx,ty:s.ty,sx:s.sx,sy:s.sy,load:s.load||0,home:s.home||null,wait:s.wait||0})),
 trades:G.trades.map(t2=>({mode:t2.mode,k:t2.k,va:t2.va,vb:t2.vb,x:t2.x,y:t2.y,ang:t2.ang,spd:t2.spd,dir:t2.dir||0,face:t2.face||1,wait:t2.wait||0})),
 tradeRel:Object.assign({},G.tradeRel),cam:{x:G.cam.tx,y:G.cam.ty,z:G.cam.tz}}}
 function plainText(value,max){return String(value==null?"":value).replace(/[<>]/g,"").slice(0,max)}
@@ -2115,7 +2153,7 @@ G.villages=d.villages.map(v=>({...v,name:plainText(v.name,48),stock:Object.assig
 techEra:v.techEra|0,knowledge:v.knowledge||0,faith:v.faith||0,founded:v.founded||0,mages:v.mages||0,wealth:v.wealth||0,coast:!!v.coast,religion:v.religion==null?null:v.religion,
 houses:v.houses.map(h=>({...h,v:v.id,k:v.k})),units:0,deaths:0,blessT:0,project:null,obj:null,objT:0}));
 G.vMap=new Map(G.villages.map(v=>[v.id,v]));
-G.units=d.units.map(u=>({born:0,baseAge:0,life:0,age:0,lifespan:0,faith:0,mcd:0,plag:0,curse:0,ideaId:null,...u,name:plainText(u.name,40),id:u.id!=null?u.id:G.nextId++,face:1,bob:R()*TAU,path:null,pi:0,task:null,state:"idle",timer:0,think:R()*.5,cd:0,buff:0,carry:null,group:null,breath:2,orbit:R()*TAU,_dead:false}));
+G.units=d.units.map(u=>({born:0,baseAge:0,life:0,age:0,lifespan:0,faith:0,mcd:0,plag:0,curse:0,ideaId:null,...u,name:plainText(u.name,40),parentName:plainText(u.parentName||"",40),id:u.id!=null?u.id:G.nextId++,face:1,bob:R()*TAU,path:null,pi:0,task:null,state:"idle",timer:0,think:R()*.5,cd:0,buff:0,carry:null,group:null,breath:2,orbit:R()*TAU,_dead:false}));
 G.nextId=Math.max(G.nextId,...G.units.map(u=>u.id))+1;
 for(const k of G.kingdoms){const kg=G.units.find(u=>u.role==="king"&&u.k===k.id&&!u._dead);k.kingId=kg?kg.id:null;
  if(!k.beliefId||!(BELIEFS[k.sp]||BELIEFS.human).some(b=>b.id===k.beliefId)){const pool=BELIEFS[k.sp]||BELIEFS.human,used=new Set(G.kingdoms.filter(o=>o!==k&&o.alive&&o.beliefId).map(o=>o.beliefId)),free=pool.filter(b=>!used.has(b.id));k.beliefId=pick(free.length?free:pool).id}
@@ -2124,7 +2162,7 @@ for(const k of G.kingdoms){const kg=G.units.find(u=>u.role==="king"&&u.k===k.id&
  k.mods=civMods(k)}
 G.ores=d.ores.map(o=>({...o,sub:o.sub||"iron"}));G.deer=d.deer.map(dd=>({...dd,type:dd.type||"deer",vx:0,vy:0,t:R()*2}));
 G.fish=(d.fish||[]).map(f=>({x:f.x,y:f.y,amt:f.amt||20,t:f.t||0}));
-G.ships=(d.ships||[]).map(s=>({kind:s.kind,k:s.k,v:s.v,vb:s.vb,x:s.x,y:s.y,ang:s.ang||0,spd:s.spd||15,path:null,pi:0,state:s.state||"sail",tx:s.tx,ty:s.ty,sx:s.sx,sy:s.sy,load:s.load||0,home:s.home||null,fsch:null,t:0,bob:R()*TAU,wait:s.wait||0,prog:0}));
+G.ships=(d.ships||[]).map(s=>({raft:s.raft?1:0,kind:s.kind,k:s.k,v:s.v,vb:s.vb,x:s.x,y:s.y,ang:s.ang||0,spd:s.spd||15,path:null,pi:0,state:s.state||"sail",tx:s.tx,ty:s.ty,sx:s.sx,sy:s.sy,load:s.load||0,home:s.home||null,fsch:null,t:0,bob:R()*TAU,wait:s.wait||0,prog:0}));
 G.trades=(d.trades||[]).map(t2=>({mode:t2.mode,k:t2.k,va:t2.va,vb:t2.vb,x:t2.x,y:t2.y,ang:t2.ang||0,spd:t2.spd||14,path:null,pi:0,state:"go",dir:t2.dir||0,face:t2.face||1,t:0,wait:t2.wait||0}));
 G.tradeRel=Object.assign({},d.tradeRel||{});
 G.fires.clear();G.lava.clear();G.ashT.clear();G.structs.clear();G.groups={};G.deadCount=0;G.tornadoes=[];G.flood.clear();G.vUnits.clear();G.kSol={};
@@ -2417,21 +2455,7 @@ ctx.fillStyle="#9fd8ff";ctx.fillRect(-.9,-1.9,2,3.8);
 ctx.fillStyle="#ffe9a0";ctx.fillRect(3.6,-2,1.2,1.4);ctx.fillRect(3.6,.6,1.2,1.4);
 ctx.fillStyle="#ff6a5c";ctx.fillRect(-4.6,-1.8,.9,1.2);ctx.fillRect(-4.6,.6,.9,1.2);
 ctx.restore()}
-for(const s of G.ships){if(s.x<vx0-30||s.x>vx1+30||s.y<vy0-30||s.y>vy1+30)continue;
-const kcol=G.kingdoms[s.k]?G.kingdoms[s.k].color:"#c9a86a",bob=Math.sin(now*2.2+(s.bob||0))*.7;
-ctx.save();ctx.translate(s.x,s.y+bob);ctx.rotate((s.ang||0)+Math.sin(now*1.7+(s.bob||0))*.07);
-ctx.fillStyle="#5d4426";ctx.beginPath();ctx.moveTo(9.5,0);ctx.quadraticCurveTo(6.5,3.5,0,3.7);ctx.lineTo(-7,3.3);
-ctx.quadraticCurveTo(-9.6,1.7,-9.6,0);ctx.quadraticCurveTo(-9.6,-1.7,-7,-3.3);ctx.lineTo(0,-3.7);ctx.quadraticCurveTo(6.5,-3.5,9.5,0);ctx.closePath();ctx.fill();
-ctx.fillStyle="#7a5c3a";ctx.fillRect(-8,-2.4,15.4,1.7);
-ctx.fillStyle="#3d2c16";ctx.fillRect(-9.9,-.9,1.6,1.8);
-ctx.fillStyle="#3d2c16";ctx.fillRect(-.6,-8.6,1.2,9);
-ctx.fillStyle=kcol;ctx.beginPath();ctx.moveTo(1.4,-8.2);ctx.quadraticCurveTo(8,-4.6,1.4,-.9);ctx.closePath();ctx.fill();
-ctx.fillStyle=shade(kcol,1.35);ctx.beginPath();ctx.moveTo(1.9,-7.3);ctx.quadraticCurveTo(6.4,-4.6,1.9,-1.7);ctx.closePath();ctx.fill();
-if(s.kind==="raid"){for(let q=0;q<3;q++){ctx.fillStyle=q%2?"#e8e4d0":"#c23b4a";ctx.beginPath();ctx.arc(-2.2+q*2.4,-2.3,1,0,TAU);ctx.fill()}}
-if(s.kind==="transport"){ctx.fillStyle="#e8d9b0";for(let q=0;q<Math.min(3,s.load||3);q++)ctx.fillRect(-3.4+q*2.3,-1.9,1.4,1.5)}
-if(s.kind==="trade"){ctx.fillStyle="#c9a25a";ctx.fillRect(-5.6,-1.7,3.2,1.7);ctx.fillRect(-4.7,-2.3,1.5,1.1)}
-if(s.kind==="fish"){ctx.fillStyle="#3d2c16";ctx.fillRect(4.8,-.9,1.3,1.8);ctx.fillStyle="#8a6d44";ctx.fillRect(5,-1.2,.9,.6)}
-ctx.restore()}
+for(const s of G.ships){if(s.x<vx0-30||s.x>vx1+30||s.y<vy0-30||s.y>vy1+30)continue;const vv=getVillage(s.v);drawBoat(s,G.kingdoms[s.k]?G.kingdoms[s.k].color:"#c9a86a",now,vv?vv.techEra|0:0)}
 for(const t of G.trades){
 if(t.mode==="air"){if(t.x<vx0-40||t.x>vx1+40||t.y<vy0-60||t.y>vy1+40)continue;
 const kcol2=G.kingdoms[t.k]?G.kingdoms[t.k].color:"#c9ceda",by2=t.y-34+Math.sin(now*2+(t.t||0))*1.5;
@@ -2624,6 +2648,37 @@ let sideMode="kingdoms";
 function openSide(mode){sideMode=mode;$("sidePanel").hidden=false;renderSide()}
 function closeSide(){$("sidePanel").hidden=true}
 function toggleSide(mode){if(!$("sidePanel").hidden&&sideMode===mode)closeSide();else openSide(mode)}
+/* ---- INSPECTOR HELPERS: person sheet, society card, land report ---- */
+const TRAITS=[["Brave","⚔"],["Cautious","🛡"],["Curious","🔍"],["Kind","💛"],["Greedy","💰"],["Stubborn","🪨"],["Devout","✧"],["Hardy","💪"],["Clever","💡"],["Lazy","💤"],["Jovial","😄"],["Loyal","🤝"]];
+function unitTraits(u){const a=(u.id*7+3)%TRAITS.length;let b=(u.id*13+5)%TRAITS.length;if(b===a)b=(b+1)%TRAITS.length;return[TRAITS[a],TRAITS[b]]}
+function unitMood(u){const v=u.v?getVillage(u.v):null;let m=v?v.happy:55;m+=(u.hp/u.max-.7)*30;if(u.buff>0)m+=15;if(u.curse>0)m-=25;if(u.plag>0)m-=20;return clamp(Math.round(m),0,100)}
+const moodWord=m=>m>80?"Joyful":m>60?"Content":m>40?"Uneasy":m>20?"Troubled":"Miserable",moodCol=m=>m>55?"var(--green)":m>30?"var(--amber)":"var(--red)";
+const bar=(label,pct,col,right)=>`<div class="row" style="margin-top:6px;gap:6px"><span style="font-size:9.5px;color:var(--dim);min-width:34px">${label}</span><div class="statbar" style="flex:1"><i style="width:${clamp(pct,0,100)}%;background:${col}"></i></div><span class="num" style="font-size:10px">${right}</span></div>`;
+function societyStats(k){const vs=G.villages.filter(v=>v.k===k.id);let pop=0,hp=0,food=0,wood=0,stone=0,metal=0;for(const v of vs){pop+=v.pop;hp+=v.happy;food+=v.stock.food;wood+=v.stock.wood;stone+=v.stock.stone;metal+=v.stock.metal||0}
+const mix={};let army=0;for(const u of G.units){if(u.k!==k.id||u._dead||u.mon)continue;mix[u.sp]=(mix[u.sp]||0)+1;if(u.role==="soldier")army++}
+return{vs,pop:Math.floor(pop),mood:vs.length?Math.round(hp/vs.length):0,food:Math.floor(food),wood:Math.floor(wood),stone:Math.floor(stone),metal:Math.floor(metal),mix,army,ships:G.ships.filter(x=>x.k===k.id).length,routes:G.trades.filter(t=>t.k===k.id).length}}
+function societyCard(k,full){const st=societyStats(k),kg=getKing(k),g=govInfo(k),mixKeys=Object.keys(st.mix).sort((a,b)=>st.mix[b]-st.mix[a]),tot=mixKeys.reduce((a,c)=>a+st.mix[c],0)||1;
+let rels="",allies=0,foes=0;for(const o of G.kingdoms){if(o===k||!o.alive)continue;const r=getRel(k,o),war=k.wars.has(o.id);if(war)foes++;else if(r>65)allies++;if(full)rels+=`<span class="relchip ${war?"war":r>65?"ally":"neu"}">${o.name.split(" ")[0]} ${war?"⚔":r>65?"🤝":Math.round(r)}</span>`}
+const yrs=Math.max(0,Math.floor((G.time-(k.founded||0))/YEAR));
+return`<div class="kcard"><div class="kbanner"><span class="kdot" style="background:${k.color};color:${k.color}"></span><b style="font-size:13px">${k.name}</b><span style="font-size:9.5px;color:var(--dim)">Society · ${yrs}y old</span></div>
+<div style="font-size:10.5px;margin-top:5px"><span style="color:${g[3]};font-weight:600">⚑ ${g[1]}</span> <span style="color:var(--gold2)">· ${kg?`${g[2]} ${kg.name}, age ${Math.floor(kingAge(kg))}`:"⚠ Interregnum — no ruler"}</span></div>
+<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:6px">${mixKeys.map(sp=>`<span class="relchip neu" title="${SPECIES[sp].label}">${SPECIES[sp].label} ${Math.round(st.mix[sp]/tot*100)}%</span>`).join("")||'<span style="font-size:10px;color:var(--dim)">no living citizens</span>'}</div>
+<div class="row num" style="font-size:10.5px;color:var(--dim);margin-top:7px;gap:10px"><span>👥 ${st.pop}</span><span>🏘 ${st.vs.length}</span><span>⚔ ${st.army}</span><span>☠ ${k.cas}</span>${foes?`<span style="color:var(--red)">AT WAR ×${foes}</span>`:`<span style="color:var(--green)">${allies?allies+" allies":"at peace"}</span>`}</div>
+${bar("MOOD",st.mood,moodCol(st.mood),moodWord(st.mood)+" "+st.mood)}
+<div class="row num" style="font-size:10px;margin-top:6px;gap:6px"><span style="color:var(--cyan)">⚒ ${eraName(k.techEra)}</span><span style="color:var(--gold2)">💰 ${Math.floor(k.wealth||0)}</span><span style="flex:1"></span><span style="color:var(--dim)">KNOWLEDGE ${Math.floor(k.knowledge||0)}</span></div>
+<div class="statbar" style="margin-top:3px"><i style="width:${eraProgress(k.knowledge||0,k.techEra|0)}%;background:linear-gradient(90deg,#59d8ff,#b78bff)"></i></div>
+${full?`<div class="row num" style="font-size:10.5px;margin-top:6px;gap:9px"><span style="color:#ff8a7a">🍖 ${st.food}</span><span style="color:#c9a86a">🪵 ${st.wood}</span><span style="color:#c9ceda">🪨 ${st.stone}</span><span style="color:#8fe0ff">⚒ ${st.metal}</span>${st.ships?`<span style="color:var(--cyan)">⛵ ${st.ships}</span>`:""}${st.routes?`<span style="color:var(--violet)">🧭 ${st.routes}</span>`:""}</div>
+<div style="font-size:10px;color:var(--dim);margin-top:5px">✧ <b style="color:var(--gold2)">${beliefOf(k).name}</b>${goalOf(k)?` · 🎯 ${goalOf(k).name}`:""} · 🌅 ${destinyName(k)}</div>
+<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:6px">${rels||'<span style="font-size:10px;color:var(--dim)">alone in the world</span>'}</div>
+<div class="row" style="gap:5px;margin-top:8px"><button class="abtn" data-act="locate" data-id="${k.id}">${svg("target")} Locate</button><button class="abtn" data-act="kbless" data-id="${k.id}">${svg("sparkles")} Bless</button></div>`:""}</div>`}
+const LAND=["Open ocean — too deep to settle. Leviathans and wrecks lie below.","Shallow sea. Good for fishing and sailing.","Sandy ground. Sparse life, easy to cross.","Fertile plains — farms, villages and herds thrive here.","Woodland: timber, game and shelter.","Bare rock rich in stone and ore.","Towering peaks, slow to cross and rich in metal.","Frozen summit; lethal cold and silence.","Scorched ash left by fire or war. Slow to recover.","A scarred crater from some impact.","Molten lava — burns anything that touches it."],BIONAME=["Temperate","Savanna / Desert","Jungle","Autumn Woods","Taiga","Swamp","Blossom Grove","Wildflower Meadow"];
+function landCard(i,owner){const t=G.tiles[i],x=i%G.W,y=(i/G.W)|0,land=t>=2,st=G.structs.get(i);let near=null,nd=1e9;for(const v of G.villages){const d=Math.hypot(v.x-x,v.y-y);if(d<nd){nd=d;near=v}}
+let deer=0,fish=0;for(const d of G.deer)if(Math.abs(d.x/T-x)<9&&Math.abs(d.y/T-y)<9)deer++;if(G.fish)for(const f of G.fish)if(Math.abs(f.x/T-x)<9&&Math.abs(f.y/T-y)<9)fish++;
+const bm=G.bm?G.bm[i]:-1,bi=!land||bm<0?null:t===3||t===4?(BIONAME[bm]||null):t===2?(bm===1?"Desert":"Beach"):t<=7?"Highlands":null,tc=G.bt?Math.round(-26+G.bt[i]/255*62):null,tw=tc==null?"":tc<-5?"freezing":tc<8?"cold":tc<20?"mild":tc<28?"warm":"hot";
+const rows=[["Terrain",`<b>${TNAME[t]}</b>`],bi?["Biome",bi]:null,tc!=null&&land?["Climate",`${tc}°C · ${tw}`]:null,["Coordinates",`(${x}, ${y})`],["Movement",walk(t)?(G.road[i]?"road — fast":tcost(t)>1.3?"slow going":"easy"):"impassable on foot"],
+st?["Feature",st.type==="ore"?`⛏ ${st.ore.sub} deposit (${Math.round(st.ore.amt)} left)`:st.type]:null,deer?["Wildlife",`🦌 ${deer} nearby`]:null,fish?["Fishing",`🐟 ${fish} schools nearby`]:null,near?["Nearest town",`${near.name} · ${Math.round(nd)} tiles`]:null].filter(Boolean);
+return`<div class="kcard"><b style="font-size:13px">${owner?"Land of "+owner.name:TNAME[t]}</b><div style="font-size:10.5px;color:var(--dim);margin-top:4px">${LAND[t]||""}${G.fires.has(i)?' <span style="color:var(--amber)">· burning</span>':""}</div>
+<div style="display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:10.5px;margin-top:7px">${rows.map(r=>`<span style="color:var(--dim)">${r[0]}</span><span class="num">${r[1]}</span>`).join("")}</div>${owner?"":`<div style="font-size:10.5px;color:var(--dim);margin-top:7px">Unclaimed wilderness — no society holds this land.</div>`}</div>`}
 function renderSide(){if($("sidePanel").hidden)return;const body=$("sideBody");
 if(sideMode==="kingdoms"){$("sideTitle").textContent="SOCIETIES & WARS";$("sideIco").innerHTML=svg("crown");let h="";
 if(G.wars.length){h+=`<div style="font:600 10px 'Chakra Petch';color:var(--red);letter-spacing:1px;margin-bottom:6px">ACTIVE WARS</div>`;
@@ -2650,20 +2705,24 @@ else{$("sideTitle").textContent="INSPECTOR";$("sideIco").innerHTML=svg("inspect"
 if(!G.sel){body.innerHTML=`<div style="font-size:11.5px;color:var(--dim);padding:8px">Click a unit, village or tile with the Inspect tool.</div>`;return}
 if(G.sel.kind==="unit"){const u=G.units.find(o=>o.id===G.sel.id&&!o._dead);
 if(!u){body.innerHTML=`<div style="font-size:12px;color:var(--dim);padding:10px">This soul has passed into the void.<br><br><button class="abtn" data-act="closeSel">Close</button></div>`;return}
-const k=u.k!=null?G.kingdoms[u.k]:null,col=u.mon?MON[u.mon].color:k?k.color:"#9aa3b8",isKing=u.role==="king";
-body.innerHTML=`<div class="kcard"><div class="kbanner"><span class="kdot" style="background:${col};color:${col}"></span><b style="font-size:13px">${isKing?"👑 "+govTitle(G.kingdoms[u.k])+" ":""}${u.name}</b><span style="font-size:10px;color:var(--dim)">${u.mon?MON[u.mon].label:SPECIES[u.sp].label} · ${u.role}${u.mon?"":" · age "+Math.floor(u.age||0)}</span></div>
-${k?`<div style="font-size:10.5px;color:var(--dim);margin-top:4px">${isKing?"Ruler of":"of"} <b style="color:${col}">${k.name}</b>${isKing?` · age ${Math.floor(kingAge(u))}`:u.v?" · "+(getVillage(u.v)||{name:"—"}).name:""}</div>`:""}
-<div class="row" style="margin-top:8px;gap:6px"><span style="font-size:9.5px;color:var(--dim)">HP</span><div class="statbar" style="flex:1"><i style="width:${u.hp/u.max*100}%;background:${u.hp/u.max>.5?"var(--green)":"var(--red)"}"></i></div><span class="num" style="font-size:10px">${Math.ceil(u.hp)}/${u.max}</span></div>
-<div class="num" style="font-size:10.5px;color:var(--dim);margin-top:6px">Task: ${u.task||u.state}${u.buff>0?` · <span style="color:var(--gold2)">blessed ${Math.ceil(u.buff)}s</span>`:""}${u.carry?` · carrying ${u.carry}`:""}</div>
+const k=u.k!=null?G.kingdoms[u.k]:null,col=u.mon?MON[u.mon].color:k?k.color:"#9aa3b8",isKing=u.role==="king",hv=u.v?getVillage(u.v):null,tr=u.mon?[]:unitTraits(u),mood=unitMood(u),kidsN=u.kids||0;
+const sheet=u.mon?`<div class="row num" style="font-size:10.5px;color:var(--dim);margin-top:7px;gap:12px"><span>⚔ ${MON[u.mon].dmg} dmg</span><span>💨 ${Math.round(u.spd)} spd</span>${u.kills?`<span>☠ ${u.kills} slain</span>`:""}</div><div style="font-size:10.5px;color:var(--dim);margin-top:6px">A wild creature of ruin, belonging to no society.</div>`
+:`${bar("MOOD",mood,moodCol(mood),moodWord(mood))}${bar("LIFE",(u.age||0)/(u.lifespan||80)*100,"linear-gradient(90deg,#59d8ff,#b78bff)",Math.floor(u.age||0)+" / "+Math.round(u.lifespan||80))}${bar("FAITH",(u.faith||0)*100,"var(--gold2)",Math.round((u.faith||0)*100)+"%")}
+<div class="row" style="flex-wrap:wrap;gap:4px;margin-top:7px">${tr.map(t=>`<span class="relchip neu">${t[1]} ${t[0]}</span>`).join("")}${u.curse>0?'<span class="relchip war">☠ cursed</span>':""}${u.plag>0?'<span class="relchip war">🦠 plague</span>':""}${u.buff>0?`<span class="relchip ally">✨ blessed ${Math.ceil(u.buff)}s</span>`:""}</div>
+<div style="display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:10.5px;margin-top:8px"><span style="color:var(--dim)">Home</span><span class="num">${hv?hv.name+" · pop "+Math.floor(hv.pop):"wanderer"}</span><span style="color:var(--dim)">Born</span><span class="num">Year ${curYear()-Math.floor(u.age||0)}</span>${u.parentName?`<span style="color:var(--dim)">Child of</span><span class="num">${u.parentName}</span>`:""}<span style="color:var(--dim)">Children</span><span class="num">${kidsN}</span><span style="color:var(--dim)">Kills</span><span class="num">${u.kills||0}</span></div>`;
+body.innerHTML=`<div class="kcard"><div class="kbanner"><span class="kdot" style="background:${col};color:${col}"></span><b style="font-size:13px">${isKing?"👑 "+govTitle(G.kingdoms[u.k])+" ":""}${u.name}</b><span style="font-size:10px;color:var(--dim)">${u.mon?MON[u.mon].label:SPECIES[u.sp].label} · ${u.role}${u.mon?"":(u.age<14?" · child":"")}</span></div>
+${k?`<div style="font-size:10.5px;color:var(--dim);margin-top:4px">${isKing?"Ruler of":"Citizen of"} <b style="color:${col}">${k.name}</b> · <span style="color:${govInfo(k)[3]}">${govInfo(k)[1]}</span></div>`:""}
+${bar("HP",u.hp/u.max*100,u.hp/u.max>.5?"var(--green)":"var(--red)",Math.ceil(u.hp)+"/"+u.max)}${sheet}
+<div class="num" style="font-size:10.5px;color:var(--dim);margin-top:7px">Doing: ${u.task||u.state}${u.carry?` · carrying ${u.carry}`:""}</div>
 ${isKing&&u.idea?`<div style="font-size:10.5px;color:var(--gold2);margin-top:5px">💡 <b>${u.idea.name}</b></div><div style="font-size:10px;color:var(--dim);margin-top:2px">${u.idea.desc}</div>`:""}
-<div class="row" style="gap:5px;margin-top:9px"><button class="abtn" data-act="uheal" data-id="${u.id}">${svg("heal")} Heal</button><button class="abtn" data-act="ubless" data-id="${u.id}">${svg("sparkles")} Bless</button><button class="abtn danger" data-act="usmite" data-id="${u.id}">${svg("zap")} Smite</button></div></div>`}
+<div class="row" style="gap:5px;margin-top:9px"><button class="abtn" data-act="uheal" data-id="${u.id}">${svg("heal")} Heal</button><button class="abtn" data-act="ubless" data-id="${u.id}">${svg("sparkles")} Bless</button><button class="abtn danger" data-act="usmite" data-id="${u.id}">${svg("zap")} Smite</button></div></div>${k?societyCard(k,false):""}`}
 else if(G.sel.kind==="village"){const v=getVillage(G.sel.id);
 if(!v){body.innerHTML=`<div style="font-size:12px;color:var(--dim);padding:10px">Only ashes remain here.<br><br><button class="abtn" data-act="closeSel">Close</button></div>`;return}
 const k=G.kingdoms[v.k],houses=v.houses.filter(h=>h.type==="house").length;
 body.innerHTML=`<div class="kcard"><div class="kbanner"><span class="kdot" style="background:${k.color};color:${k.color}"></span><b style="font-size:13px">${v.name}</b><span style="font-size:10px;color:var(--dim)">of ${k.name}</span></div>
 <div class="row num" style="font-size:10.5px;color:var(--dim);margin-top:7px;gap:10px"><span>👥 ${Math.floor(v.pop)}</span><span>🏠 ${houses}</span><span>⚔ ${G.units.filter(u=>u.v===v.id&&u.role==="soldier"&&!u._dead).length}</span>${k.wars.size?'<span style="color:var(--red)">AT WAR</span>':'<span style="color:var(--green)">at peace</span>'}</div>
 <div class="row num" style="font-size:10.5px;margin-top:6px;gap:10px"><span style="color:#ff8a7a">🍖 ${Math.floor(v.stock.food)}</span><span style="color:#c9a86a">🪵 ${Math.floor(v.stock.wood)}</span><span style="color:#c9ceda">🪨 ${Math.floor(v.stock.stone)}</span><span style="color:#8fe0ff">⚒ ${Math.floor(v.stock.metal||0)}</span><span style="color:var(--gold2)">💰 ${Math.floor(v.wealth||0)}</span></div>
-<div class="row num" style="font-size:10px;margin-top:5px;gap:8px">${v.houses.some(h=>h.type==="harbor")?'<span style="color:#8fe0ff">⚓ Harbor</span>':v.coast?'<span style="color:var(--dim)">coastal</span>':""}${G.ships.some(s=>s.v===v.id)?`<span style="color:var(--cyan)">⛵ ${G.ships.filter(s=>s.v===v.id).length} ship${G.ships.filter(s=>s.v===v.id).length>1?"s":""}</span>`:""}${G.trades.some(t2=>t2.va===v.id||t2.vb===v.id)?'<span style="color:var(--violet)">🧭 trade routes</span>':""}</div>
+<div class="row num" style="font-size:10px;margin-top:5px;gap:8px">${v.houses.some(h=>h.type==="harbor")?'<span style="color:#8fe0ff">⚓ Harbor</span>':v.houses.some(h=>h.type==="pier")?'<span style="color:#8fe0ff">🛶 Pier</span>':v.coast?'<span style="color:var(--dim)">coastal</span>':""}${G.ships.some(s=>s.v===v.id)?`<span style="color:var(--cyan)">⛵ ${G.ships.filter(s=>s.v===v.id).length} ship${G.ships.filter(s=>s.v===v.id).length>1?"s":""}</span>`:""}${G.trades.some(t2=>t2.va===v.id||t2.vb===v.id)?'<span style="color:var(--violet)">🧭 trade routes</span>':""}</div>
 <div class="row num" style="font-size:10px;margin-top:6px;gap:6px"><span style="color:var(--cyan)">⚒ ${eraName(v.techEra)}</span><span style="flex:1"></span><span style="color:var(--dim)">KNOWLEDGE ${Math.floor(v.knowledge||0)}</span></div>
 <div class="statbar" style="margin-top:3px"><i style="width:${eraProgress(v.knowledge||0,v.techEra|0)}%;background:linear-gradient(90deg,#59d8ff,#b78bff)"></i></div>
 ${v.religion!=null?`<div style="font-size:10px;color:var(--gold2);margin-top:5px">✧ ${relName(v.religion)} · faith ${Math.round(v.faith||0)}</div>`:`<div style="font-size:10px;color:var(--dim);margin-top:5px">No faith has taken root here yet.</div>`}
@@ -2672,9 +2731,8 @@ ${v.religion!=null?`<div style="font-size:10px;color:var(--gold2);margin-top:5px
 ${v.happy<30?'<div style="font-size:10px;color:var(--red);margin-top:5px">⚠ Unrest — rebellion brews!</div>':""}${v.project?`<div style="font-size:10px;color:var(--cyan);margin-top:5px">Building: ${v.project.type} (${Math.round(v.project.progress/2.4*100)}%)</div>`:""}
 <div class="row" style="gap:5px;margin-top:9px"><button class="abtn" data-act="vheal" data-id="${v.id}">${svg("heal")} Heal</button><button class="abtn" data-act="vbless" data-id="${v.id}">${svg("sparkles")} Bless</button><button class="abtn danger" data-act="vraze" data-id="${v.id}">${svg("flame")} Raze</button></div>
 <div class="row" style="gap:5px;margin-top:5px"><button class="abtn" data-act="vlocate" data-id="${v.id}">${svg("target")} Center</button><button class="abtn danger" data-act="vunmake" data-id="${v.id}">${svg("trash")} Unmake town</button></div></div>`}
-else{const i=G.sel.i,x=i%G.W,y=(i/G.W)|0,t=G.tiles[i],c=G.claim[i],k=c?G.kingdoms[c-1]:null;
-body.innerHTML=`<div class="kcard"><b style="font-size:13px">${TNAME[t]}</b><div class="num" style="font-size:10.5px;color:var(--dim);margin-top:5px">Coordinates (${x}, ${y})</div>
-<div style="font-size:10.5px;color:var(--dim);margin-top:4px">${k?`Claimed by <b style="color:${k.color}">${k.name}</b>`:"Unclaimed wilderness"}${G.road[i]?" · road":""}${G.fires.has(i)?' · <span style="color:var(--amber)">burning</span>':""}</div></div>`}}}
+else{const i=G.sel.i,c=G.claim[i],k=c?G.kingdoms[c-1]:null;
+body.innerHTML=landCard(i,k)+(k?societyCard(k,true):"")}}}
 const HUD={};
 function bindUI(){$("pauseBtn").innerHTML=svg("pause");$("kingBtn").innerHTML=svg("crown");$("logBtn").innerHTML=svg("scroll");$("shotBtn").innerHTML=svg("camera");
 $("sndBtn").innerHTML=svg(AU.on?"vol":"volx");$("helpBtn").innerHTML=svg("info");$("logIco").innerHTML=svg("scroll");$("logCollapse").innerHTML=svg("chevU");$("sideClose").innerHTML=svg("x");$("skipIco").innerHTML=svg("hourglass");

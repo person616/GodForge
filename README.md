@@ -8,6 +8,18 @@ Societies progress from Tribal through Medieval, Industrial, Modern, and Futuris
 
 GodForge is a static GitHub Pages game. Saves remain in the browser or can be transferred manually as files; account-based cross-session cloud saves require an authenticated backend and are not provided. Rendering uses the existing chunk-cached Canvas 2D engine with configurable entity caps; this release does not add WebGL or WebAssembly.
 
+## Sea travel
+
+Coastal villages can cross water in every era. Tribal villages lash together log **rafts** to ferry settlers to nearby islands and to fish the shallows; harbor towns send **colonist galleons**, **fishing boats**, **merchant ships** and **raid longships**. Crews are real villagers taken from the settlement, and each boat is drawn with its passengers, a kingdom flag and a wake.
+
+## Early trade
+
+Trade starts in the tribal era. Coastal villages build a small **pier** and send **trade rafts** to other coastal villages (even rival kingdoms), carrying crates, furs and sacks. Each trip pays wealth and happiness, swaps surplus wood, stone and metal, builds relations between kingdoms, and passes knowledge from the more advanced village to the less advanced one — with an extra boost while either village is still in the Tribal era. Harbors and merchant ships take over as towns advance.
+
+## Inspector
+
+Click a person for a full sheet: society and government, HP, mood, life span, faith, two personality traits, home town, birth year, parent, children and kills. Click claimed ground to see the land report plus a card for the society that owns it (government and ruler, population mix, mood, era, resources, belief, relations). Unclaimed ground reports terrain, biome, climate, movement, wildlife, ore and the nearest town.
+
 ## Play
 
 Open [Godforge](https://person616.github.io/GodForge/) in a modern desktop or mobile browser. Your settings and saved worlds stay in that browser using local storage and IndexedDB.
