@@ -16,9 +16,10 @@
          Sodium-style 16×16 tile chunk renderer (per-chunk caches, dirty flags,
          frustum culling, chunk-bucketed fires/lava/fronts/units/deer);
          hand-drawn non-blocky buildings — gabled roofs, chimneys, timber frames,
-         castles, domes, glass towers — evolving across five eras;
-         governments emerge from how realms develop (tribal band, monarchy,
-         holy state, empire, council state, merchant republic, democracy);
+         castles, domes, glass towers — evolving across seven eras;
+         governments emerge from how realms develop (tribal band, city-state,
+         despotism, monarchy, holy state, feudal kingdom, empire, council state,
+         merchant republic, democracy);
          iron / gold / gem veins and coastal fish schools at world seed;
          harbors, sea travel: fishing boats, merchant ships, colonist &
          raid longships with BFS water pathing; smooth herd movement;
@@ -26,6 +27,15 @@
          fighter jets strafe AND drop guided mini-bombs;
          named religions with shrines/temples, faith, holy wars;
          mages who heal, bless farms and hurl fireballs / chain lightning.
+  MKV  : deep-history pacing — seven eras (Tribal → Ancient → Classical →
+         Medieval → Industrial → Modern → Futuristic) gated by knowledge AND
+         dwell-time, so realms linger long in early history; settlers found
+         whole mud-brick cities (grids, granaries, irrigation canals, walls,
+         ziggurats) in Mesopotamian & Indus style; governments evolve through
+         city-states, despotisms and feudal kingdoms; era doctrines and
+         inventions (cuneiform, phalanx drill, guilds, assembly line...) reshape
+         realms; armies fight in formation (shield walls, phalanxes, skirmish
+         lines), flank, lay siege and hold their walls.
   Perf : seamless viewport compositor (chunk layers joined at integer offsets — no seams),
          path result cache, halved combat cadence & single-pass village counts on fast-forward
          (+10 years in well under 6s), visible construction scaffolds, factory smoke,
@@ -35,7 +45,11 @@
          dirty-flag UI panels (no focus-stealing rebuilds), capped DPR,
          adaptive particle budget, batched time acceleration,
          per-village unit bucketing (O(U) instead of O(V×U)),
-         adaptive pathfinding budget under load, capped arrows/effects.
+         adaptive pathfinding budget under load, capped arrows/effects,
+         unit LOD — packed fields draw as colored dots, 1000+ souls at 4x stay smooth,
+         cached terrain composite — idle frames cost a single blit,
+         closure-free spatial scans + halved heavy-pass cadence while fast-forwarding,
+         true 365-day calendar (years keep their old real-time length).
 -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -87,7 +101,7 @@ cursor:pointer;font:600 11px "Chakra Petch";transition:all .12s}
 .seg button:hover{color:var(--text)}
 .seg button.on{background:linear-gradient(160deg,var(--gold2),var(--gold));color:#1a1206}
 .seg button svg{width:14px;height:14px}
-#toolbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:40;max-width:min(96vw,920px);border-radius:18px;
+#toolbar{position:fixed;left:50%;bottom:12px;translate:-50% 0;z-index:40;max-width:min(96vw,920px);border-radius:18px;
 overflow:hidden;animation:riseIn .7s .15s cubic-bezier(.2,.9,.25,1) both}
 #toolbar::before{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--cyan),var(--violet),var(--red),var(--gold),transparent);
 background-size:200% 100%;animation:shimmer 6s linear infinite}
@@ -164,7 +178,7 @@ kbd{font:600 9px "Chakra Petch";background:#22305c;border:1px solid var(--line2)
 transition:opacity .4s,transform .4s;max-width:320px}
 .toast svg{width:15px;height:15px;flex:none}
 .toast.out{opacity:0;transform:translateY(-8px)}
-#announce{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:46;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+#announce{position:fixed;top:62px;left:50%;translate:-50% 0;z-index:46;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
 .banner{display:flex;align-items:center;gap:12px;padding:10px 20px;border-radius:14px;min-width:300px;max-width:min(560px,92vw);
 background:linear-gradient(160deg,rgba(24,35,80,.96),rgba(10,15,33,.97));border:1px solid var(--bc,#f2c14e);border-left:5px solid var(--bc,#f2c14e);
 box-shadow:0 14px 44px rgba(0,0,0,.6),0 0 30px color-mix(in srgb,var(--bc,#f2c14e) 22%,transparent);
@@ -175,7 +189,7 @@ background:color-mix(in srgb,var(--bc) 18%,transparent);color:var(--bc)}
 .banner .bic svg{width:18px;height:18px}
 .banner .bt{font:700 13px "Chakra Petch";letter-spacing:1px;color:var(--bc)}
 .banner .bs{font-size:11px;color:var(--dim);margin-top:2px}
-#skipOverlay{position:fixed;top:118px;left:50%;transform:translateX(-50%);z-index:45;width:min(380px,90vw);border-radius:14px;padding:12px 16px;animation:bannerIn .3s both}
+#skipOverlay{position:fixed;top:118px;left:50%;translate:-50% 0;z-index:45;width:min(380px,90vw);border-radius:14px;padding:12px 16px;animation:bannerIn .3s both}
 #skipOverlay .st{font:700 12px "Chakra Petch";letter-spacing:1.5px;color:var(--cyan);display:flex;align-items:center;gap:8px}
 #skipOverlay .st svg{width:15px;height:15px;animation:spin 1.4s linear infinite}
 #skipBarWrap{height:7px;border-radius:5px;background:#1a2547;overflow:hidden;margin:9px 0 7px}
@@ -236,6 +250,9 @@ padding:5px 16px;border-radius:9px;background:rgba(60,40,10,.75);border:1px soli
 @media (max-width:860px){.hide-sm{display:none!important}#chronicle{width:230px;max-height:32vh}#sidePanel{width:min(300px,86vw)}
 #minimapWrap{bottom:132px;transform:scale(.82);transform-origin:bottom right}.tab{padding:7px 8px}.tab span{display:none}
 #toolbar{max-width:calc(100vw - 12px)}#toasts{max-width:70vw}}
+/* short laptop screens (school Chromebooks with the shelf eating height) */
+@media (max-height:640px){#chronicle{max-height:26vh}#controlPanel{max-height:170px}#settingsPanel{max-height:160px}
+#minimapWrap{bottom:132px;transform:scale(.8);transform-origin:bottom right}}
 button:focus-visible,[data-tip]:focus-visible,select:focus-visible,input:focus-visible,.txtin:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 </style>
 </head>
@@ -309,7 +326,7 @@ button:focus-visible,[data-tip]:focus-visible,select:focus-visible,input:focus-v
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0">
     <div class="helpCol"><h4 style="color:var(--green)"><span data-i="sprout"></span>CREATE</h4><p>Paint seas, forests, mountains. Plate boundaries shape elevation, seeded ocean-current patterns influence climate zones, and forests, industry and fire reshape climate over generations. Heatwaves and cold fronts alter habitats and harvests.</p></div>
-    <div class="helpCol"><h4 style="color:var(--cyan)"><span data-i="users"></span>CIVILIZE</h4><p>Drop Humans, Orcs, Elves, Dwarves. Each separate drop founds an independent society, even among the same race. Societies settle, build roads &amp; <b style="color:var(--cyan)">harbors</b>, raise armies and evolve <b style="color:var(--gold2)">governments</b> — tribal bands, monarchies, holy states, empires, councils, merchant republics, republics — led by aging rulers who are succeeded. They trade, form alliances and wage wars with other societies of any race. Lifespans, wealth and gathered resources advance each society through <b style="color:var(--cyan)">five eras</b> (Tribal → Futuristic). Modern jets strafe and drop bombs.</p></div>
+    <div class="helpCol"><h4 style="color:var(--cyan)"><span data-i="users"></span>CIVILIZE</h4><p>Drop Humans, Orcs, Elves, Dwarves. Each drop founds an independent society, even among the same race. Settlers raise whole <b style="color:var(--gold2)">mud-brick cities</b> — street grids, granaries, irrigation canals and walls — and evolve <b style="color:var(--gold2)">governments</b> (tribal bands, city-states, despotisms, monarchies, feudal kingdoms, holy states, empires, councils, merchant republics, republics) led by aging rulers who are succeeded. Realms crawl through <b style="color:var(--cyan)">seven eras</b> (Tribal → Ancient → Classical → Medieval → Industrial → Modern → Futuristic) gated by knowledge <i>and</i> the slow passage of years; each age unlocks doctrines, inventions and philosophies (cuneiform, phalanx drill, guilds, assembly lines…) that alter behavior and bonuses. Armies fight in <b style="color:#c8f0ff">formations</b> — shield walls, phalanxes, skirmish lines — and flank, lay siege and defend their walls rather than simply charging.</p></div>
     <div class="helpCol"><h4 style="color:var(--violet)"><span data-i="sparkles"></span>DIVINE</h4><p>Heal, bless, <b style="color:var(--violet)">curse</b> and <b style="color:var(--cyan)">smite</b>. Call storms and wildfire. Wars glow red; alliances glow green.</p></div>
     <div class="helpCol"><h4 style="color:var(--amber)"><span data-i="flame"></span>DISASTERS</h4><p>Tornadoes, earthquakes, tsunamis, meteors, volcanoes and <b style="color:#a8f04a">plague</b> — a full WorldBox-style arsenal.</p></div>
     <div class="helpCol"><h4 style="color:var(--magenta)"><span data-i="paw"></span>CREATURES</h4><p>Deer & sheep herds, wolf packs, territorial bears. Create custom herbivore or carnivore species; climate stress can drive adaptation or extinction. Zombies <b style="color:#a3e635">infect</b> their victims; demons burn; dragons circle.</p></div>
@@ -355,8 +372,9 @@ const to=x=>Math.round(f(x)*255).toString(16).padStart(2,"0");return"#"+to(h+1/3
 const b64=u8=>{let s="";for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s)};
 const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 const ROMAN=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX"];
-const roman=n=>ROMAN[n-1]||String(n),DAY=20,DAYS_PER_YEAR=10,YEAR=DAY*DAYS_PER_YEAR;
-const curYear=()=>Math.floor(G.time/YEAR)+1,curDay=()=>Math.floor(G.time/DAY)+1;
+/* Calendar uses 365 in-game days per year; year duration remains unchanged. */
+const roman=n=>ROMAN[n-1]||String(n),DAYS_PER_YEAR=365,YEAR=200,DAY=YEAR/DAYS_PER_YEAR,LAVA_FLOW_MAX_TILES=48,LAVA_FLOW_DAYS=10,LAVA_COOL_DAYS=1,LAVA_ORE_CHANCE=.04;
+const curYear=()=>Math.floor(G.time/YEAR)+1,curDay=()=>Math.floor(G.time/DAY)+1,dayOfYear=()=>((curDay()-1)%DAYS_PER_YEAR)+1;
 
 /* 2 · ICONS */
 const I={inspect:'<path d="M4 3l7 17 2.5-6.5L20 11z"/>',pan:'<path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/>',
@@ -517,6 +535,45 @@ const GOALS={
  industry:{name:"Industrial Might",desc:"Turn ore, smoke and steel into the engine of power.",eff:{metal:.22,build:.14,wealth:.08}}};
 const RACE_GOALS={human:["destiny","prosperity","enlightenment","hegemony"],orc:["hegemony","dominion","industry","destiny"],elf:["enlightenment","dominion","destiny","prosperity"],dwarf:["industry","prosperity","hegemony","enlightenment"]};
 const RACE_IDEA_PREFS={human:["merchant","scholar","lawgiver","architect","open"],orc:["conqueror","zealot","taskmaster","ancestor","slayer"],elf:["scholar","hearth","open","golden","ancestor"],dwarf:["taskmaster","architect","prince","isolation","ancestor"]};
+/* Military doctrines of the ages — the formations soldiers actually fight in.
+   d = damage absorbed when in formation; a = damage dealt when in formation. */
+const DOCTRINES=[
+{n:"Raiding Band",desc:"loose war bands strike and scatter",d:.04,a:.05},
+{n:"Shield Wall",desc:"locked shields hold the line",d:.13,a:.06},
+{n:"Phalanx",desc:"bristling spear-blocks grind forward",d:.2,a:.1},
+{n:"Knightly Charge",desc:"armored lances shatter the line",d:.08,a:.17},
+{n:"Line Infantry",desc:"ranks trade volleys by drum and flag",d:.12,a:.14},
+{n:"Trench Warfare",desc:"dug-in guns bleed any assault",d:.24,a:.12},
+{n:"Combined Arms",desc:"armor, air and infantry move as one fist",d:.16,a:.24}];
+function doctrineOf(k){return DOCTRINES[clamp(k&&k.techEra|0,0,6)]}
+/* Era-specific inventions, philosophies and cultural ideas — adopted as realms
+   advance, permanently altering behavior and bonuses. */
+const ERA_IDEAS=[null,
+[{id:"cuneiform",name:"Cuneiform Records",desc:"Clay tablets remember debts, deeds and the names of kings.",eff:{knowledge:.16,build:.04}},
+ {id:"irrigationlaw",name:"Irrigation Law",desc:"Canal duties are written; every farmer knows his share of water.",eff:{growth:.14,build:.06}},
+ {id:"bronze",name:"Bronze Working",desc:"Alloyed blades and spearheads arm the first standing hosts.",eff:{metal:.2,military:.08}}],
+[{id:"academy",name:"Philosophy Academies",desc:"Geometry, rhetoric and doubt flourish in colonnaded schools.",eff:{knowledge:.18,happy:.04}},
+ {id:"republicanism",name:"Republican Ideals",desc:"Citizens vote with raised hands; law outranks tyrants.",eff:{diplo:.14,happy:.05}},
+ {id:"phalanxdrill",name:"Phalanx Drill",desc:"Every free citizen learns the push of spears in the line.",eff:{military:.14,war:.05}}],
+[{id:"guilds",name:"Guild Systems",desc:"Masters, journeymen and apprentices perfect every craft.",eff:{wealth:.15,build:.06}},
+ {id:"chivalry",name:"Code of Chivalry",desc:"Knights swear oaths — brutal in the charge, gracious in peace.",eff:{military:.12,diplo:.05}},
+ {id:"scholastic",name:"Scholasticism",desc:"Faith and reason argue together in cathedral schools.",eff:{knowledge:.13,faith:.06}}],
+[{id:"assembly",name:"The Assembly Line",desc:"Interchangeable parts turn workshops into machines.",eff:{build:.2,metal:.08}},
+ {id:"nationalism",name:"Nationalism",desc:"The flag and the railway bind provinces into one people.",eff:{war:.12,military:.08}},
+ {id:"steampower",name:"Steam & Rail",desc:"Coal-fired engines shrink continents to timetables.",eff:{trade:.18,wealth:.08}}],
+[{id:"massedu",name:"Mass Education",desc:"Every child reads; every city holds a school.",eff:{knowledge:.2,happy:.05}},
+ {id:"massmedia",name:"Mass Media",desc:"Radio and film carry one voice to every home.",eff:{happy:.09,diplo:.07}},
+ {id:"mechwar",name:"Mechanized Warfare",desc:"Trucks, armor and artillery roll as a single fist.",eff:{military:.18,war:.06}}],
+[{id:"neural",name:"Neural Governance",desc:"Advisory minds weigh policy without sleep or favor.",eff:{knowledge:.22,happy:.06}},
+ {id:"orbital",name:"Orbital Habitats",desc:"Cities bloom in the high dark above the sky.",eff:{growth:.15,build:.1}},
+ {id:"fusion",name:"Fusion Economy",desc:"A small sun in every grid ends scarcity.",eff:{wealth:.2,metal:.14}}]];
+const INVENTIONS={};for(const pool of ERA_IDEAS)if(pool)for(const inv of pool)INVENTIONS[inv.id]=inv;
+function adoptInvention(k,e){if(!k||!k.alive)return;const pool=ERA_IDEAS[clamp(e|0,0,ERA_IDEAS.length-1)];if(!pool||!pool.length)return;
+const own=new Set(k.inventions||[]);
+const used=new Set();for(const o of G.kingdoms){if(o===k||!o.alive)continue;for(const id2 of(o.inventions||[]))used.add(id2)}
+let free=pool.filter(inv=>!own.has(inv.id)&&!used.has(inv.id));if(!free.length)free=pool.filter(inv=>!own.has(inv.id));if(!free.length)return;
+const inv=pick(free);k.inventions=k.inventions||[];k.inventions.push(inv.id);k.mods=civMods(k);
+log("birth",`📜 ${k.name} embraces ${inv.name} — ${inv.desc}`);announce("info","AN IDEA WHOSE TIME HAS COME",`${k.name}: ${inv.name}`);G.ctlDirty=true}
 const FAITH_FORMS={human:["Church of the %s","Covenant of the %s","Order of the %s Flame","Way of the %s"],orc:["Cult of %s","Bloodcreed of %s","Skull-Sworn of %s","Rite of the %s"],elf:["Way of %s","Moonrise of %s","Song of %s","Circle of %s"],dwarf:["Forge-Creed of %s","Deep Oath of %s","Ancestral Rite of %s","Hall of %s"]};
 const DESTINY_NAMES=["A Stirring People","A Rising Power","A Great Power","A Legend Among Realms"];
 const CRIT={deer:{label:"Deer",hp:8,spd:16,c:"#a8794a"},sheep:{label:"Sheep",hp:10,spd:13,c:"#e8e4da"},wolf:{label:"Wolf",hp:16,spd:24,c:"#8a97a8"},bear:{label:"Bear",hp:40,spd:12,c:"#6b4a34"}};
@@ -531,7 +588,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem("gf_settings")||"{}"))}catch
 AU.on=S.sound;
 const G={seed:0,W:200,H:140,tiles:null,variant:null,elevation:null,plates:null,plateCount:0,claim:null,road:null,roadEra:null,kingdoms:[],villages:[],vMap:new Map(),units:[],deer:[],ores:[],wars:[],planet:null,
 religions:[],nextRel:1,cars:[],jets:[],fish:[],ships:[],trades:[],tradeRel:{},
-fires:new Map(),lava:new Map(),ashT:new Map(),structs:new Map(),parts:[],pFree:[],effects:[],bolts:[],arrows:[],front:new Set(),friction:{},
+fires:new Map(),lava:new Map(),lavaFlows:new Map(),lavaFlowNext:1,ashT:new Map(),structs:new Map(),parts:[],pFree:[],effects:[],bolts:[],arrows:[],front:new Set(),friction:{},
 time:0,speed:1,paused:false,nextId:1,worldName:"",landCenter:{x:800,y:560},cam:{x:800,y:560,z:1.8,tx:800,ty:560,tz:1.8},
 shake:0,flash:0,flashC:"255,255,255",tool:"inspect",tab:"create",brush:3,lastSpecies:"human",sel:null,hover:null,fps:60,lowMode:false,lowTimer:0,
 wind:{x:.6,y:.2},groups:{},lastSave:null,dirtyT:new Set(),dirtyB:new Set(),dirtyS:new Set(),undo:[],branches:[],causes:[],customSpecies:[],customBiomes:[],customEras:[],codex:[],pantheon:[],artifacts:[],skip:null,pickSlot:null,ctrl:{a:null,b:null},
@@ -539,7 +596,7 @@ ctlDirty:true,deadCount:0,tornadoes:[],flood:new Map(),vUnits:new Map(),kSol:{},
 let cv,ctx,mm,mmx,dpr=1,cw=0,ch=0,oceanPattern=null,oceanPatC=null,lastSortT=0;
 const CHUNK=16,CHPX=CHUNK*T;
 const CH={list:[],nx:0,ny:0};
-let viewC=null,viewX=null,viewW=0,viewH=0;
+let viewC=null,viewX=null,viewW=0,viewH=0,bakeEpoch=0,viewSig="",viewContent=-1,lastViewBuild=0;
 function ensureView(w,h){if(!viewC||viewW<w||viewH<h){viewW=Math.max(viewW,Math.ceil(w));viewH=Math.max(viewH,Math.ceil(h));viewC=mkC(viewW,viewH);viewX=viewC.getContext("2d")}}
 const PCAP=()=>({low:380,med:850,high:1500,auto:G.lowMode?420:850})[S.quality]||850;
 const coverZoom=()=>Math.max(cw/(G.W*T),ch/(G.H*T));
@@ -557,7 +614,7 @@ nseed=seed;rng=mulberry32(seed);const N=w*h;
 G.tiles=new Uint8Array(N);G.variant=new Uint8Array(N);G.elevation=new Uint8Array(N);G.plates=new Uint8Array(N);G.claim=new Uint8Array(N);G.road=new Uint8Array(N);G.roadEra=new Uint8Array(N);
 G.kingdoms=[];G.villages=[];G.vMap.clear();G.units=[];G.deer=[];G.ores=[];G.wars=[];G.groups={};G.deadCount=0;G.tornadoes=[];G.flood.clear();G.vUnits.clear();G.kSol={};
 G.religions=[];G.nextRel=1;G.cars=[];G.jets=[];G.fish=[];G.ships=[];G.trades=[];G.tradeRel={};
-G.fires.clear();G.lava.clear();G.ashT.clear();G.structs.clear();G.parts.length=0;G.pFree.length=0;G.effects.length=0;G.bolts.length=0;G.arrows.length=0;G.front.clear();
+G.fires.clear();G.lava.clear();G.lavaFlows.clear();G.lavaFlowNext=1;G.ashT.clear();G.structs.clear();G.parts.length=0;G.pFree.length=0;G.effects.length=0;G.bolts.length=0;G.arrows.length=0;G.front.clear();
 G.time=0;G.nextId=1;G.sel=null;G.undo=[];G.branches=[];G.causes=[];G.customSpecies=[];G.customBiomes=[];rebuildCustomBiomes();G.customEras=[];rebuildCustomEras();G.codex=[];G.pantheon=[];G.artifacts=[];rebuildCustomSpeciesTools();G.ctrl={a:null,b:null};G.pickSlot=null;G.skip=null;G.ctlDirty=true;$("skipOverlay").hidden=true;
 const CL={temperate:{SL:.30,WL:.385,SA:.435,SN:.86,MN:.775,ST:.715,FR:.60},frozen:{SL:.30,WL:.385,SA:.41,SN:.52,MN:.60,ST:.55,FR:.68},
 arid:{SL:.27,WL:.35,SA:.52,SN:.93,MN:.845,ST:.78,FR:.82},tropical:{SL:.31,WL:.39,SA:.43,SN:.90,MN:.80,ST:.74,FR:.46},
@@ -576,7 +633,7 @@ else if(G.archetype==="inland"){e-=Math.pow(Math.max(0,d-.55),2)*1.4;e-=Math.pow
 else e-=Math.pow(Math.max(0,d-.55),2)*1.4;
 E[i]=e;G.elevation[i]=Math.round(clamp(e,0,1)*255);const m=fbm(x*.06+137,y*.06+271,3);let t;
 if(e<CL.SL)t=TT.DEEP;else if(e<CL.WL)t=TT.WATER;else if(e<CL.SA)t=TT.SAND;else if(e>CL.SN)t=TT.SNOW;else if(e>CL.MN)t=TT.MOUNT;else if(e>CL.ST)t=TT.STONE;else t=m>CL.FR?TT.FOREST:TT.GRASS;
-if(G.climate==="volcanic"){if(t===TT.STONE&&R()<.07)t=TT.ASH;else if(t===TT.MOUNT&&lavaN<130&&R()<.1){t=TT.LAVA;lavaN++}}
+if(G.climate==="volcanic"){if(t===TT.STONE&&R()<.07)t=TT.ASH;else if(t===TT.MOUNT&&lavaN<LAVA_FLOW_MAX_TILES&&R()<.1){t=TT.LAVA;lavaN++}}
 G.tiles[i]=t;G.variant[i]=RI(4);if(t>=TT.SAND){lx+=x;ly+=y;ln++}}
 {const nr=Math.round(N/2600);for(let r=0;r<nr;r++){let px=0,py=0,ok=false;for(let q=0;q<90&&!ok;q++){px=RI(w);py=RI(h);const t0=G.tiles[idx(px,py)];ok=t0===TT.STONE||t0===TT.MOUNT}
 if(!ok)continue;const seen=new Set();let ft=0;for(let st=0;st<180;st++){const i=idx(px,py),t0=G.tiles[i];if(t0===TT.WATER||t0===TT.DEEP)break;seen.add(i);E[i]-=.02;
@@ -595,7 +652,7 @@ VEIN("iron",96,24,64);VEIN("gold",26,14,34);VEIN("gem",14,8,20);
 G.landCenter={x:(ln?lx/ln:cx)*T+4,y:(ln?ly/ln:cy)*T+4};
 const syl=["Ae","Thal","Vor","Ny","Eri","Kal","Ost","Vel","Zan","Myr"],suf=["theria","gard","mund","rion","heim","dora","vane","lith"];
 G.worldName=pick(syl)+pick(suf)+" · "+String(seed).slice(-4);$("worldName").textContent=G.worldName.toUpperCase();
-sizeCanvases();bakeAll();
+sizeCanvases();const nativeLava=[];for(let i=0;i<G.tiles.length;i++)if(G.tiles[i]===TT.LAVA)nativeLava.push(i);if(nativeLava.length)startLavaFlow(nativeLava);bakeAll();
 if(G.scenario!=="blank"){
 let tries=0;while(G.deer.length<34&&tries++<1200){const x=RI(w),y=RI(h),t=G.tiles[idx(x,y)];if(t===TT.GRASS||t===TT.FOREST){const ty2=R()<.55?"deer":"sheep";G.deer.push({type:ty2,x:x*T+4,y:y*T+4,vx:0,vy:0,t:R()*3,hp:ty2==="sheep"?10:8})}}
 tries=0;while(G.deer.length<40&&tries++<800){const x=RI(w),y=RI(h),t=G.tiles[idx(x,y)];if(t===TT.GRASS||t===TT.FOREST)G.deer.push({type:"wolf",x:x*T+4,y:y*T+4,vx:0,vy:0,t:R()*3,hp:16})}
@@ -676,7 +733,7 @@ else if(b===1&&r<3){F(3,3,1,3,"#6b4a2a");F(1,2,5,1,"#5e8a2c")}else if(b===5&&r<1
 else if(b===4&&r<14)F(h%6,(h>>3)%6,2,1,"#eef6ff");else if(b===3&&r<9)F(h%6,(h>>3)%6,2,2,"#d94e1f");return}
 if(t===TT.FOREST){if(b===3){F(h%5,(h>>2)%4,2,2,"#e8541c");F((h>>4)%6,3+h%3,2,1,"#f2b134")}else if(b===6){F(h%5,(h>>2)%4,2,2,"#ffb3d4");F((h>>4)%6,3+h%3,1,1,"#fff0f6")}
 else if(b===4){F(h%5,0,3,2,"#eef6ff");F(1+h%4,3,2,1,"#d8ecf5")}else if(b===2&&r<40)F(h%5,(h>>2)%4,3,2,"#3dd16a")}}
-function bakeChunkT(ch){if(!G.bm||G.bmSeed!==G.seed||G.bm.length!==G.W*G.H)buildBiomes();const x=ch.tx;x.clearRect(0,0,ch.px,ch.py);
+function bakeChunkT(ch){bakeEpoch++;if(!G.bm||G.bmSeed!==G.seed||G.bm.length!==G.W*G.H)buildBiomes();const x=ch.tx;x.clearRect(0,0,ch.px,ch.py);
 for(let ly=0;ly<CHUNK;ly++)for(let lx=0;lx<CHUNK;lx++){const gx=ch.x0+lx,gy=ch.y0+ly;if(!inB(gx,gy))continue;
 const i=idx(gx,gy),t=G.tiles[i],px=lx*T,py=ly*T;x.drawImage(tileSpr[t][G.variant[i]],px,py);
 if(t>=2&&t<=4){const b=G.bm[i],bi=BIO[b];if(bi&&(t!==2||b===1)){x.fillStyle=bi[0];x.globalAlpha=bi[1];x.fillRect(px,py,T,T);x.globalAlpha=1}decorTile(x,gx,gy,t,b,px,py)}
@@ -685,13 +742,13 @@ if(gy>0&&landish(G.tiles[i-G.W]))x.fillRect(px,py,T,1);
 if(gy<G.H-1&&landish(G.tiles[i+G.W]))x.fillRect(px,py+T-1,T,1);
 if(gx>0&&landish(G.tiles[i-1]))x.fillRect(px,py,1,T);
 if(gx<G.W-1&&landish(G.tiles[i+1]))x.fillRect(px+T-1,py,1,T)}}}
-function bakeChunkB(ch){const x=ch.bx;x.clearRect(0,0,ch.px,ch.py);
+function bakeChunkB(ch){bakeEpoch++;const x=ch.bx;x.clearRect(0,0,ch.px,ch.py);
 for(let ly=0;ly<CHUNK;ly++)for(let lx=0;lx<CHUNK;lx++){const gx=ch.x0+lx,gy=ch.y0+ly;if(!inB(gx,gy))continue;
 const i=idx(gx,gy),c=G.claim[i];if(!c)continue;const k=G.kingdoms[c-1];if(!k||!k.alive)continue;
 const px=lx*T,py=ly*T,diff=j=>G.claim[j]!==c;x.globalAlpha=.15;x.fillStyle=k.color;x.fillRect(px,py,T,T);x.globalAlpha=.75;
 if(!inB(gx,gy-1)||diff(i-G.W))x.fillRect(px,py,T,1);if(!inB(gx,gy+1)||diff(i+G.W))x.fillRect(px,py+T-1,T,1);
 if(inB(gx-1,gy)&&diff(i-1))x.fillRect(px,py,1,T);if(inB(gx+1,gy)&&diff(i+1))x.fillRect(px+T-1,py,1,T);x.globalAlpha=1}}
-function drawRoadAt(x,gx,gy,j,px,py){const era=Math.min(G.roadEra?G.roadEra[j]:0,3),conn=k=>!!G.road[k];
+function drawRoadAt(x,gx,gy,j,px,py){const raw=G.roadEra?G.roadEra[j]:0;const era=raw<=0?0:raw<=3?1:raw===4?2:3;const conn=k=>!!G.road[k];
 const N=inB(gx,gy-1)&&conn(j-G.W),S=inB(gx,gy+1)&&conn(j+G.W),W=inB(gx-1,gy)&&conn(j-1),E=inB(gx+1,gy)&&conn(j+1);
 if(era===0){x.fillStyle="#b08a52";x.fillRect(px+2,py+2,4,4);
 if(N)x.fillRect(px+2,py,4,3);if(S)x.fillRect(px+2,py+5,4,3);if(W)x.fillRect(px,py+2,3,4);if(E)x.fillRect(px+5,py+2,3,4);
@@ -711,7 +768,7 @@ for(const[dx,dy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){if(!inB(gx+dx,gy+dy))continue;
  const dj=j+dx+dy*G.W;if(!G.road[dj])continue;
  const ax=j+dx,ay=j+dy*G.W;if(G.road[ax]||G.road[ay])continue;
  x.save();x.translate(px+4,py+4);x.rotate(Math.atan2(dy,dx));x.fillStyle=rc;x.fillRect(0,-1.1,5.8,2.2);x.restore()}}
-function bakeChunkS(ch){const x=ch.sx;x.clearRect(0,0,ch.px,ch.py);
+function bakeChunkS(ch){bakeEpoch++;const x=ch.sx;x.clearRect(0,0,ch.px,ch.py);
 for(let ly=0;ly<CHUNK;ly++)for(let lx=0;lx<CHUNK;lx++){const gx=ch.x0+lx,gy=ch.y0+ly;if(!inB(gx,gy))continue;const j=idx(gx,gy);if(G.road[j])drawRoadAt(x,gx,gy,j,lx*T,ly*T)}
 const seen=new Set();
 for(let gy=ch.y0-2;gy<ch.y0+CHUNK+2;gy++)for(let gx=ch.x0-2;gx<ch.x0+CHUNK+2;gx++){if(!inB(gx,gy))continue;
@@ -719,17 +776,20 @@ const s=G.structs.get(idx(gx,gy));if(!s||seen.has(s))continue;seen.add(s);
 const k=s.k!=null&&s.k>=0?G.kingdoms[s.k]:null,vv=s.v!=null?getVillage(s.v):null,era=vv?vv.techEra|0:0,
 otype=s.type==="ore"?(s.ore&&s.ore.sub==="gold"?"oreGold":s.ore&&s.ore.sub==="gem"?"oreGem":"ore"):s.type,spr=getStructSpr(otype,k?k.color:"#9aa3b8",era);
 x.drawImage(spr,s.x*T-ch.x0*T-(spr.dx||0),s.y*T-ch.y0*T-spr.oy)}}
-function getStructSpr(type,color,era){era=era|0;const key=type+color+"|"+era;if(structSpr.has(key))return structSpr.get(key);
-const big=type==="windmill"||type==="ranch"||type==="hall"||type==="temple"||type==="factory"||type==="airfield"||type==="university"||type==="bank"||type==="powerplant"||type==="cathedral"||type==="monument"||type==="stadium",tw=big?16:8,base=big?16:8;
+function getStructSpr(type,color,era){era=clamp(era|0,0,6);const key=type+color+"|"+era;if(structSpr.has(key))return structSpr.get(key);
+const big=structSize(type)>1,tw=big?16:8,base=big?16:8;
 let h=base;
-if(type==="house")h=[9,10,12,15][era]||9;
-else if(type==="hall")h=[16,19,21,26][era]||16;
-else if(type==="farm")h=10;else if(type==="windmill")h=23;else if(type==="ranch")h=18;else if(type==="mine")h=11;else if(type==="shrine")h=10;else if(type==="library")h=[11,12,14,18][era]||11;
-else if(type==="harbor")h=14;else if(type==="pier")h=9;else if(type==="temple")h=[18,18,20,25][era]||18;else if(type==="factory")h=[20,21,23,28][era]||20;
-else if(type==="barracks")h=[10,11,11,11][era]||10;
-else if(type==="airfield")h=[19,20,22,26][era]||19;
+if(type==="house")h=[9,10,11,12,13,15,16][era];
+else if(type==="hall")h=[16,18,20,21,23,26,28][era];
+else if(type==="farm")h=10;else if(type==="windmill")h=23;else if(type==="ranch")h=18;else if(type==="mine")h=11;else if(type==="shrine")h=10;else if(type==="library")h=[11,11,12,14,15,18,19][era];
+else if(type==="harbor")h=14;else if(type==="pier")h=9;else if(type==="temple")h=[18,18,18,20,22,24,26][era];else if(type==="factory")h=[20,20,20,20,21,23,28][era];
+else if(type==="barracks")h=[10,10,10,11,11,11,12][era];
+else if(type==="airfield")h=[19,19,19,19,20,22,26][era];
 else if(type==="university")h=22;else if(type==="bank")h=21;else if(type==="powerplant")h=26;
 else if(type==="cathedral")h=30;else if(type==="monument")h=28;else if(type==="stadium")h=20;
+else if(type==="ziggurat")h=26;else if(type==="granary")h=[9,9,10,11,12,14,15][era];
+else if(type==="canal")h=8;else if(type==="wall")h=[9,9,9,9,10,10,11][era];
+else if(type==="aqueduct")h=12;else if(type==="workshop")h=[13,13,13,15,17,18,19][era];else if(type==="warcamp")h=13;else if(type==="tradepost")h=14;
 const dock=type==="harbor"||type==="pier"?5:0;
 const scale=big?(structSize(type)===3?1.5:1):1,hh=h*scale;
 const pad=big?8*scale:4;
@@ -746,15 +806,41 @@ const flag=(a,b,hh)=>{F(a,b-hh,.9,hh,"#57504a");x.fillStyle=color;x.beginPath();
 const brick=(a,b,ww,hh,col,mort)=>{F(a,b,ww,hh,col);x.fillStyle=mort;for(let yy=b+1.6;yy<b+hh-.2;yy+=2)x.fillRect(a+.2,yy,ww-.4,.4);for(let yy=b,r2=0;yy<b+hh-.6;yy+=2,r2++)for(let xx=a+((r2%2)?1.2:2.8);xx<a+ww-.6;xx+=3.4)x.fillRect(xx,yy,.4,1.4)};
 const shgl=(x0,y0,n,col)=>{x.strokeStyle=col;x.lineWidth=.5;x.beginPath();for(let i=0;i<n;i++){x.moveTo(x0+i*1.15,y0);x.quadraticCurveTo(x0+i*1.15+.6,y0-1.7,x0+i*1.15+.35,y0-3.1)}x.stroke()};
 if(type==="house"){
+/* Tribal — mud-brick dwelling with a flat roof and reed awning (Sumerian style) */
 if(era===0){SH(3.4);
-poly([[2.6,4.8],[5.4,4.8],[5.75,7.9],[2.25,7.9]],"#a58a5c");
-F(2.3,7.2,3.4,.75,"#8f7350");F(2.6,4.8,.6,3,"#b8a07a");
-x.fillStyle="#c9a25a";x.beginPath();x.moveTo(1,5.2);x.quadraticCurveTo(1.4,1.2,4,1);x.quadraticCurveTo(6.6,1.2,7,5.2);x.quadraticCurveTo(4,4.3,1,5.2);x.closePath();x.fill();
-shgl(1.7,4.9,4,"#a3813f");
-F(2.6,5.1,2.8,.6,"rgba(0,0,0,.16)");
-door(3.5,6.4,1.5,1.6);win(2.7,5.7,1,.8,!0);
-glow(4,1.7,1.5,"rgba(255,210,106,.3)")}
+F(2.2,4.6,3.6,3.3,"#b09066");F(2.2,4.6,3.6,.45,"#c2a278");
+x.fillStyle="#96794f";for(let r2=0;r2<3;r2++)F(2.3,5.3+r2*.9,3.4,.32);
+F(2.05,4.25,3.9,.5,"#8f7350");
+F(2.35,3.85,3.3,.45,"#c2a278");
+x.fillStyle="#8a6d3c";F(4.9,3.3,.5,1,"#8a6d3c");
+poly([[2.7,6.2],[4.9,6.2],[4.9,5.4],[2.7,5.4]],"#a8895e");
+shgl(1.5,3.9,5,"#c9a25a");
+door(3.45,6.3,1.5,1.6);win(2.6,5.5,1,.8,!0);
+glow(4,3.6,1.4,"rgba(255,210,106,.3)")}
+/* Ancient — two-storey mud-brick house with roof beams and a balcony */
 else if(era===1){SH(3.6);
+brick(1.9,3.4,4.4,4.6,"#b09066","#8f7350");
+F(1.75,3.1,4.7,.5,"#9a7c54");F(1.65,2.6,4.9,.55,"#c2a278");
+x.fillStyle="#8a6d3c";for(let r2=0;r2<4;r2++)F(2+r2*1.25,2.7,.45,1.1);
+F(2.3,5.6,3.6,.35,"#8a6d3c");F(2.5,5.9,.4,.7,"#8a6d3c");F(5.3,5.9,.4,.7,"#8a6d3c");
+F(3.6,1.5,.9,1.2,"#8a6d3c");poly([[3.4,1.6],[4.05,.9],[4.7,1.6]],"#a8895e");
+door(3.4,6.3,1.6,1.7);
+win(2.5,4.2,1.1,1,!0);win(4.5,4.2,1.1,1,!0);win(3.1,6,0.1,.1,!1);
+F(2.9,4.05,2.2,.4,"rgba(0,0,0,.14)");
+glow(4,2.8,1.4,"rgba(255,210,106,.28)")}
+/* Classical — plastered walls, terracotta roof tiles, small porch */
+else if(era===2){SH(3.6);
+F(2.2,4.4,3.6,3.6,"#e2ddca");F(2.2,4.4,3.6,.4,"#cfc9b2");
+x.fillStyle="#cfc9b2";for(let r2=0;r2<2;r2++)F(2.3,5.8+r2*1.1,3.4,.3);
+F(2.6,4.2,.6,3.8,"#efe9d8");F(4.9,4.2,.6,3.8,"#efe9d8");
+poly([[1.5,4.9],[4,2.6],[6.5,4.9]],"#b5563a");
+poly([[2.1,4.8],[4,3.5],[5.9,4.8]],"#c96a4a");
+x.strokeStyle="#8f4830";x.lineWidth=.5;for(let r2=0;r2<3;r2++){x.beginPath();x.moveTo(2.5+r2*.4,4.6-r2*.7);x.lineTo(5.5-r2*.4,4.6-r2*.7);x.stroke()}
+F(4.9,2,0.9,0.7,"#cfc9b2");
+door(3.4,6.2,1.6,1.8);win(2.75,5.3,1,1,!0);win(4.55,5.3,1,1,!0);
+F(3.1,6,2.2,.4,color)}
+/* Medieval — timber-framed (unchanged classic look) */
+else if(era===3){SH(3.6);
 F(2.2,6.9,3.6,1.2,"#8d93a1");F(2.2,6.9,3.6,.4,"#7c8290");
 F(2.2,4.6,3.6,2.4,"#d8cdb4");
 x.fillStyle="#6b4a2e";x.fillRect(2.2,4.6,.7,2.2);x.fillRect(5.1,4.6,.7,2.2);x.fillRect(2.2,4.6,3.6,.6);
@@ -764,7 +850,8 @@ poly([[1.9,4.7],[4,1.3],[6.1,4.7]],"#7a5c3a");
 x.strokeStyle="#8a6d44";x.lineWidth=.5;for(let r2=0;r2<3;r2++){x.beginPath();x.moveTo(2.6+r2*.4,4.3-r2*1.15);x.lineTo(5.4-r2*.4,4.3-r2*1.15);x.stroke()}
 F(5.5,1.2,1.2,2.4,"#8d93a1");F(5.4,1,1.4,.6,"#6e7482");
 door(3.5,6,1.4,2.1);win(2.7,5.2,1.1,1,!0);win(4.5,5.2,1.1,1,!0)}
-else if(era===2){SH(3.8);
+/* Industrial — brick worker house */
+else if(era===4){SH(3.8);
 brick(2.1,3.2,3.8,4.9,"#a45a3c","#7d4128");
 F(1.9,2.7,4.2,.7,"#8a4830");F(1.9,2.7,4.2,.3,"#b06a48");
 poly([[1.8,3],[4,-.5],[6.2,3]],"#4a4f5a");
@@ -773,7 +860,8 @@ x.strokeStyle="#3d4250";x.lineWidth=.5;for(let r2=0;r2<3;r2++){x.beginPath();x.m
 F(3.3,1.3,1.5,1.1,"#a45a3c");poly([[3.2,1.35],[4.05,.5],[4.9,1.35]],"#4a4f5a");win(3.6,1.5,.9,.7,!1);
 win(2.6,3.9,1.1,1.2,!0);win(4.4,3.9,1.1,1.2,!0);win(2.6,5.8,1.1,1.2,!0);win(4.4,5.8,1.1,1.2,!0);
 door(3.4,6.8,1.5,1.4);F(3.1,6.6,2.2,.4,color)}
-else{SH(3.8);
+/* Modern — apartment block */
+else if(era===5){SH(3.8);
 F(2.2,.7,3.7,7.6,"#d3d8e2");F(2.2,.7,.7,7.6,"#b7bdc9");F(5.4,.7,.5,7.6,"#98a2b3");
 for(let r2=0;r2<3;r2++){const b=1.1+r2*2.2;
 F(2.2,b,3.7,.35,"#9aa1af");
@@ -781,18 +869,58 @@ F(2.55,b+.5,1.15,1.25,"#31435f");F(2.7,b+.62,.5,.95,"#4a628a");F(3.25,b+.62,.3,.
 F(4.25,b+.5,1.15,1.25,"#31435f");F(4.4,b+.62,.5,.95,"#4a628a");F(4.95,b+.62,.3,.5,"#6d8ab0")}
 F(2.05,.3,4,.5,"#aeb4c4");F(2.7,.1,1.5,.4,"#6e7482");
 F(5.75,-.7,.5,1.3,"#57504a");F(5.77,-1,.45,.45,"#ff5d6c");glow(6,-.8,1.4,"rgba(255,93,108,.45)");
-F(2.5,7,3.1,.55,color);F(3.4,7.55,1.7,.65,"#1c222e");F(3.95,7.75,.5,.35,"#ffd76a")}}
+F(2.5,7,3.1,.55,color);F(3.4,7.55,1.7,.65,"#1c222e");F(3.95,7.75,.5,.35,"#ffd76a")}
+/* Futuristic — glass capsule home with hover ring */
+else{SH(3.8);
+F(2.2,2,3.7,6.2,"#dfe6f2");F(2.2,2,.7,6.2,"#b7c2d6");F(5.3,2,.6,6.2,"#9fb0cc");
+F(2.45,3,3.2,.9,"#5fd8ff");F(2.45,4.6,3.2,.9,"#5fd8ff");F(2.45,6,3.2,.6,"#5fd8ff");
+x.fillStyle="rgba(95,216,255,.25)";F(2.45,3,3.2,3.6);
+F(2.05,1.6,4,.5,"#aab8d4");
+F(4.1,.4,.5,1.3,"#57504a");F(4.27,.1,.85,.45,"#8fe0ff");
+x.fillStyle="rgba(143,224,255,.5)";x.beginPath();x.arc(4.7,.4,1.3,0,TAU);x.fill();
+F(2.5,7.2,3.1,.5,color);F(3.4,7.7,1.7,.6,"#1c222e");F(3.95,7.88,.5,.3,"#5fd8ff")}}
 else if(type==="hall"){
+/* Tribal — small stepped ziggurat platform with ramp, braziers and banner */
 if(era===0){SH(7);
-F(4,9,12,6.6,"#7d6850");F(4,9,12,.7,"#6b5a44");F(4.7,9.7,10.6,5.2,"#8d7a60");
-x.fillStyle="#5d4c38";for(let i2=0;i2<6;i2++)F(4.9+i2*1.95,9.4,.7,5.8);
-x.fillStyle="#c9a25a";x.beginPath();x.moveTo(2,9.6);x.quadraticCurveTo(6.5,1.6,10,1.4);x.quadraticCurveTo(13.5,1.6,18,9.6);x.quadraticCurveTo(10,7.9,2,9.6);x.closePath();x.fill();
-shgl(3.2,9.2,6,"#a3813f");
-F(9.2,1.2,1.6,.7,"#8a6d3c");
+F(2.4,11.6,15.2,4.4,"#a8895e");F(2.4,11.6,15.2,.5,"#bb9b70");
+x.fillStyle="#96794f";for(let i2=0;i2<4;i2++)F(2.8,12.5+i2*.85,14.4,.3);
+F(4.2,8.6,11.6,3.2,"#a8895e");F(4.2,8.6,11.6,.5,"#bb9b70");
+F(6,6.4,8,2.4,"#b09066");F(6,6.4,8,.5,"#c2a278");
+x.fillStyle="#9a7c54";x.beginPath();x.moveTo(6.2,15.4);x.lineTo(13.8,15.4);x.lineTo(12.6,8.6);x.lineTo(7.4,8.6);x.closePath();x.fill();
+x.strokeStyle="#8f7350";x.lineWidth=.5;for(let i2=0;i2<5;i2++){x.beginPath();x.moveTo(6.7,14.6-i2*.95);x.lineTo(13.3,14.6-i2*.95);x.stroke()}
+F(8.7,4.9,2.6,1.6,"#c9a25a");F(8.7,4.9,2.6,.4,"#d9b26a");
+poly([[8.5,5],[10,3.9],[11.5,5]],color);
+F(5.5,5.8,.7,.9,"#ff9a3c");glow(5.85,6.2,1.5,"rgba(255,154,60,.55)");
+F(13.8,5.8,.7,.9,"#ff9a3c");glow(14.15,6.2,1.5,"rgba(255,154,60,.55)");
+flag(2.9,11.4,4.4);flag(16.2,11.4,4.4);
+win(9.4,7,1.2,1.1,!0);F(8.5,13.6,3,2,"#2e2418")}
+/* Ancient — grand three-tier ziggurat palace with summit shrine */
+else if(era===1){SH(7.2);
+F(2,12.8,16,3.2,"#a8895e");F(2,12.8,16,.5,"#bb9b70");
+x.fillStyle="#96794f";for(let i2=0;i2<3;i2++)F(2.4,13.6+i2*.8,15.2,.3);
+F(3.8,10,12.4,3,"#a3845c");F(3.8,10,12.4,.5,"#b69a70");
+F(5.6,7.2,8.8,3,"#b09066");F(5.6,7.2,8.8,.5,"#c2a278");
+F(7,5,6,2.4,"#c9a25a");F(7,5,6,.5,"#d9b26a");
+poly([[6.8,5.1],[10,3.2],[13.2,5.1]],color);poly([[7.7,5],[10,4],[12.3,5]],lite);
+x.fillStyle="#9a7c54";x.beginPath();x.moveTo(6,15.2);x.lineTo(14,15.2);x.lineTo(12.7,10);x.lineTo(7.3,10);x.closePath();x.fill();
+x.strokeStyle="#8f7350";x.lineWidth=.5;for(let i2=0;i2<5;i2++){x.beginPath();x.moveTo(6.5,14.6-i2*.95);x.lineTo(13.5,14.6-i2*.95);x.stroke()}
+F(4.9,4.4,.6,1,"#ffd76a");glow(5.2,4.8,1.3,"rgba(255,215,106,.6)");
+F(10,1.6,.6,1.4,"#ffd76a");glow(10.3,2.2,2,"rgba(255,215,106,.4)");
+flag(2.6,12,4.2);flag(16.4,12,4.2);
+win(8.2,11,1.2,1.2,!0);win(10.8,11,1.2,1.2,!0);F(8.5,14,3,1.8,"#2e2418")}
+/* Classical — columned palace with pediment */
+else if(era===2){SH(7.4);
+F(2,13.6,16,2.4,"#c9cdd8");F(2.6,15.8,14.8,1.2,"#b7bdc9");
+F(3,8.4,14,5.4,"#e2e5ee");
+for(let i2=0;i2<5;i2++){const a=3.6+i2*2.9;F(a,8.8,1.5,5,"#f4f7fc");F(a,8.8,.5,5,"#c9cdd8");F(a-.2,8.4,1.9,.5,"#f4f7fc")}
+poly([[1.8,8.6],[10,3.8],[18.2,8.6]],dark);
+poly([[3,8.4],[10,4.8],[17,8.4]],color);
+x.fillStyle=lite;x.beginPath();x.arc(10,6.6,1.1,0,TAU);x.fill();
 door(8.8,12.2,2.4,3.4);
-win(5.8,11,1.6,1.3,!0);win(12.6,11,1.6,1.3,!0);
-flag(3.2,6,4.6)}
-else if(era===1){SH(7.4);
+win(4.6,11,1.1,1.5,!0);win(14.3,11,1.1,1.5,!0);
+flag(2.6,7.6,2.8);flag(16.6,7.6,2.8)}
+/* Medieval — stone keep (classic) */
+else if(era===3){SH(7.4);
 brick(3.4,10.5,13.2,5.5,"#9aa1af","#7c8290");
 brick(1.8,5.5,4,10.5,"#8d93a1","#6e7482");brick(14.2,5.5,4,10.5,"#8d93a1","#6e7482");
 for(let i2=0;i2<3;i2++){F(1.9+i2*1.4,4.9,1,.8,"#8d93a1");F(14.3+i2*1.4,4.9,1,.8,"#8d93a1")}
@@ -804,7 +932,8 @@ x.fillStyle="#2e2418";x.beginPath();x.arc(10,12.9,2,Math.PI,0);x.fill();F(8,12.9
 x.strokeStyle="#57504a";x.lineWidth=.5;for(let i2=0;i2<5;i2++){x.beginPath();x.moveTo(8.4+i2*.9,13.4);x.lineTo(8.4+i2*.9,15.9);x.stroke()}
 win(3.1,7.6,1.1,1.4,!0);win(15.8,7.6,1.1,1.4,!0);win(8.3,8.6,1.3,1.2,!0);win(10.6,8.6,1.3,1.2,!0);
 flag(3.5,3.4,2.6);flag(16,3.4,2.6)}
-else if(era===2){SH(7.4);
+/* Industrial — brick town hall (classic) */
+else if(era===4){SH(7.4);
 brick(2.6,8.6,14.8,7.4,"#a45a3c","#7d4128");
 poly([[2,8.9],[10,2],[18,8.9]],"#4a4f5a");
 poly([[3,8.7],[10,3.2],[17,8.7]],"#5a6070");
@@ -817,13 +946,24 @@ for(let i2=0;i2<3;i2++)F(6.1+i2*2.7,11.6,1,4.4,"#d8cdb4");
 F(5.7,11,8.6,.9,"#c9cdd8");
 door(9,12.9,2,3.1);
 win(3.6,10,1.5,1.6,!0);win(14.9,10,1.5,1.6,!0);win(3.6,13.6,1.5,1.6,!0);win(14.9,13.6,1.5,1.6,!0)}
-else{SH(7.6);
+/* Modern — glass civic tower (classic) */
+else if(era===5){SH(7.6);
 F(3.4,14.4,13.2,1.6,"#8f97a8");F(3.4,14.4,13.2,.5,"#aeb4c4");
 F(5.4,2.2,9.2,12.6,"#26344d");F(5.4,2.2,1.2,12.6,"#182238");F(12.8,2.2,1.8,12.6,"#31415f");
 for(let cc=0;cc<3;cc++)for(let r2=0;r2<6;r2++){const a=6.3+cc*2.6,b=3+r2*1.9;F(a,b,1.9,1.4,"#3d5170");F(a+.2,b+.15,.9,1.1,"#52709a");F(a+1.15,b+.15,.55,.55,"#7894bd")}
 F(6.2,0,7.6,2.4,"#1d2940");F(7.3,-1.9,5.4,2.1,"#22304a");
 F(9.9,-4.9,.6,3.2,"#57504a");F(9.95,-5.5,.5,.6,"#8fe0ff");glow(10.2,-5.2,1.8,"rgba(143,224,255,.7)");
-F(8.4,11.8,3.4,2.8,"#141c2c");F(8.9,12.3,2.4,1,"#8fe0ff");F(7.6,11.2,5,.8,color)}}
+F(8.4,11.8,3.4,2.8,"#141c2c");F(8.9,12.3,2.4,1,"#8fe0ff");F(7.6,11.2,5,.8,color)}
+/* Futuristic — crystal spire with hover ring and beacon */
+else{SH(7.6);
+F(4.6,7.6,10.8,7,"#31415f");F(4.6,7.6,10.8,.6,"#4a5f85");
+F(6.2,2.2,7.6,5.6,"#26344d");F(6.2,2.2,.9,5.6,"#182238");F(12.6,2.2,1.2,5.6,"#3d5170");
+for(let cc=0;cc<3;cc++){F(6.7+cc*2.3,2.9,1.7,1.2,"#5fd8ff");F(6.7+cc*2.3,4.7,1.7,1.2,"#5fd8ff")}
+poly([[6.2,2.4],[10,-1.4],[13.8,2.4]],"#5fd8ff");
+x.fillStyle="rgba(95,216,255,.4)";x.beginPath();x.moveTo(6.6,2.2);x.lineTo(10,-.8);x.lineTo(13.4,2.2);x.closePath();x.fill();
+x.strokeStyle="rgba(95,216,255,.5)";x.lineWidth=.8;x.beginPath();x.ellipse(10,1.8,6.4,1.1,0,0,TAU);x.stroke();
+F(9.8,-4.6,.5,3.2,"#57504a");F(9.94,-5.4,.5,.6,"#8fe0ff");glow(10.1,-5,1.8,"rgba(143,224,255,.75)");
+F(7.9,9.4,4.4,2.4,"#8fe0ff");F(4.9,7.2,10.2,.7,color)}}
 else if(type==="windmill"){SH(7);
 F(.6,6.2,9.2,9.2,"#7f9a45");for(let r=0;r<5;r++)F(1,6.8+r*1.8,8.4,.9,r%2?"#e0b94a":"#6f9a3c");
 x.strokeStyle="#8a6d44";x.lineWidth=.5;x.strokeRect(.6,6.2,9.2,9.2);F(2,5.5,1.2,1.2,"#d6b24a");F(6,5.5,1.2,1.2,"#d6b24a");
@@ -848,9 +988,10 @@ F(8.2,2.2,1.4,1.4,"#5d4426");
 F(5.7,4.9,.5,2.2,"#5d4426");F(5,5.3,.9,.6,"#c9a25a");
 if(era>=2){F(1.3,1,2,3,"#d8cdb4");poly([[1.1,1.2],[2.3,-.7],[3.5,1.2]],"#7a5c3a");
 x.strokeStyle="#5d4426";x.lineWidth=.9;x.beginPath();x.moveTo(2.3,-.1);x.lineTo(4,-1.3);x.moveTo(2.3,-.1);x.lineTo(.6,-1.3);x.moveTo(2.3,-.1);x.lineTo(4,1.1);x.moveTo(2.3,-.1);x.lineTo(.6,1.1);x.stroke()}
-if(era>=3){x.fillStyle="rgba(143,224,255,.4)";x.fillRect(1.2,6,4.6,2);x.strokeStyle="#8fe0ff";x.lineWidth=.5;x.strokeRect(1.2,6,4.6,2)}}
+if(era>=4){x.fillStyle="rgba(143,224,255,.4)";x.fillRect(1.2,6,4.6,2);x.strokeStyle="#8fe0ff";x.lineWidth=.5;x.strokeRect(1.2,6,4.6,2)}}
 else if(type==="barracks"){
-if(era===0){SH(3.8);
+/* Barracks stand from the Medieval era — warcamps cover the earlier ages */
+if(era<=2){SH(3.8);
 x.strokeStyle="#7a5c3a";x.lineWidth=.9;for(let i2=0;i2<7;i2++){const a=Math.PI*(.12+.76*i2/6);x.beginPath();x.moveTo(6-Math.cos(a)*4.6,8);x.lineTo(6-Math.cos(a)*4.6,8-Math.sin(a)*3.4);x.stroke()}
 poly([[2.4,7.8],[4.6,4.2],[6.8,7.8]],color);
 poly([[3.1,7.6],[4.6,5.1],[6.1,7.6]],dark);
@@ -858,7 +999,7 @@ F(4.2,6.4,.9,1.4,"#1c1c24");
 x.strokeStyle="#8a6d3c";x.lineWidth=.7;x.beginPath();x.moveTo(7.8,8);x.lineTo(8.8,4.6);x.moveTo(8.8,8);x.lineTo(9.6,4.8);x.stroke();
 F(8.55,4.2,.5,1.3,"#c9ceda");F(9.35,4.4,.5,1.3,"#c9ceda");
 flag(2.4,4.6,3)}
-else if(era===1){SH(3.8);
+else if(era===3){SH(3.8);
 brick(1.6,5.4,6.8,2.7,"#8d93a1","#6e7482");
 poly([[1.2,5.7],[3,3.8],[4.8,5.7]],"#5a6070");
 brick(5.6,3.4,4,4.7,"#9aa1af","#7c8290");
@@ -866,7 +1007,7 @@ for(let i2=0;i2<2;i2++)F(5.8+i2*1.7,2.9,1,.7,"#9aa1af");F(5.6,2.9,4,.5,"#7c8290"
 F(2.5,6.2,1.7,1.9,"#2e2418");
 win(2.6,4.4,.9,.9,!0);win(6.9,4.6,1,1.1,!0);
 flag(7.4,1.6,2.6)}
-else if(era===2){SH(3.8);
+else if(era===4){SH(3.8);
 brick(1.8,4.4,8.4,3.7,"#a45a3c","#7d4128");
 F(1.6,3.9,8.8,.7,"#4a4f5a");F(1.6,3.9,8.8,.25,"#5a6070");
 F(2.6,2.6,2.6,1.4,"#5a6070");
@@ -874,12 +1015,18 @@ F(3.4,5.8,2.2,2.3,"#2e2418");F(3.7,6.2,1.6,1.9,"#3a3f4d");
 win(6.6,5.2,1.3,1.1,!0);win(6.6,6.9,1.3,1.1,!0);
 x.fillStyle="#2c2c34";x.beginPath();x.arc(7.7,7.7,.9,0,TAU);x.arc(8.9,7.7,.9,0,TAU);x.fill();
 flag(9.5,2.4,2.8)}
-else{SH(3.8);
+else if(era===5){SH(3.8);
 F(1.6,4.4,8.8,3.7,"#5a6070");F(1.6,4.4,8.8,.7,"#6e7482");F(1.6,4.4,.8,3.7,"#454e5e");
 F(1.6,4.4,8.8,.6,color);
 F(3.2,5.8,2.4,2.3,"#1c222e");F(6.4,5.4,1.6,1.1,"#8fe0ff");
 x.strokeStyle="#8d93a1";x.lineWidth=.8;x.beginPath();x.arc(8.7,3.2,1.5,-.5,2.2);x.stroke();F(8.55,4.3,.4,1.2,"#57504a");
-F(2.5,1.8,.5,2.6,"#57504a");F(2.55,1.5,.4,.4,"#8fe0ff");glow(2.75,1.7,1.2,"rgba(143,224,255,.5)")}}
+F(2.5,1.8,.5,2.6,"#57504a");F(2.55,1.5,.4,.4,"#8fe0ff");glow(2.75,1.7,1.2,"rgba(143,224,255,.5)")}
+else{SH(3.8);
+F(1.6,4.4,8.8,3.7,"#454e5e");F(1.6,4.4,8.8,.6,"#5d6b80");F(1.6,4.4,.7,3.7,"#37404f");
+F(1.6,4.4,8.8,.6,color);
+F(3.2,5.8,2.2,2.3,"#141c2c");F(6.2,5.4,1.6,1,"#8fe0ff");F(6.2,6.9,1.6,1,"#8fe0ff");
+F(2.5,1.6,.5,2.8,"#57504a");F(2.35,1.3,.8,.6,"#8fe0ff");glow(2.75,1.6,1.3,"rgba(143,224,255,.55)");
+F(9,2.4,.5,2,"#57504a");x.strokeStyle="rgba(143,224,255,.5)";x.lineWidth=.6;x.beginPath();x.moveTo(1.2,8);x.lineTo(10.4,8);x.stroke()}}
 else if(type==="shrine"){SH(3.6);
 F(1.6,6.4,6.8,1.7,"#9aa1af");F(1.6,6.4,6.8,.4,"#7c8290");F(2.4,7.7,5.2,.6,"#8d93a1");
 poly([[3.4,6.6],[3.7,1.8],[4.6,1.6],[5,6.6]],"#b7bdc9");
@@ -1006,6 +1153,129 @@ else if(type==="stadium"){SH(8);
  x.beginPath();x.moveTo(10,7.7);x.lineTo(10,12.3);x.stroke();
  for(let i2=0;i2<4;i2++){const a=i2*TAU/4+.4,fx=10+Math.cos(a)*7.2,fy=10+Math.sin(a)*5.2;F(fx-.3,fy-3.2,.6,2.4,"#57504a");F(fx-.7,fy-3.9,1.4,.8,"#ffd76a");glow(fx,fy-3.4,2,"rgba(255,215,106,.45)")}
  F(9.2,15.2,1.6,.6,color)}
+/* ==== NEW SPECIALIZED BUILDINGS — granaries, canals, walls, aqueducts, workshops, training camps, trade posts, ziggurats ==== */
+else if(type==="ziggurat"){SH(7.8);
+F(1.4,12,17.2,4,"#a8895e");F(1.4,12,17.2,.5,"#bb9b70");
+x.fillStyle="#96794f";for(let i2=0;i2<4;i2++)F(1.8,12.8+i2*.8,16.4,.3);
+F(3.4,8.8,13.2,3.4,"#a8895e");F(3.4,8.8,13.2,.5,"#bb9b70");
+x.fillStyle="#96794f";for(let i2=0;i2<3;i2++)F(3.8,9.6+i2*.8,12.4,.3);
+F(5.4,5.8,9.2,3.2,"#b09066");F(5.4,5.8,9.2,.5,"#c2a278");
+F(6.6,3.2,6.8,2.8,"#c9a25a");F(6.6,3.2,6.8,.5,"#d9b26a");
+poly([[6.3,3.3],[10,1.2],[13.7,3.3]],color);poly([[7.2,3.2],[10,2],[12.8,3.2]],lite);
+x.fillStyle="#9a7c54";x.beginPath();x.moveTo(6.6,15.6);x.lineTo(13.4,15.6);x.lineTo(12.2,8.8);x.lineTo(7.8,8.8);x.closePath();x.fill();
+x.strokeStyle="#8f7350";x.lineWidth=.5;for(let i2=0;i2<6;i2++){x.beginPath();x.moveTo(7,15-i2*.95);x.lineTo(13,15-i2*.95);x.stroke()}
+F(4.6,5.2,.7,.9,"#ff9a3c");glow(4.95,5.6,1.5,"rgba(255,154,60,.55)");
+F(14.7,5.2,.7,.9,"#ff9a3c");glow(15.05,5.6,1.5,"rgba(255,154,60,.55)");
+flag(2.2,11.4,4.2);flag(17,11.4,4.2);
+glow(10,2.6,2.2,"rgba(255,215,106,.45)");
+F(8.5,13.6,3,2,"#2e2418")}
+else if(type==="granary"){
+if(era<=2){SH(3.4);
+F(2,4.6,4,3.2,"#b09066");F(2,4.6,4,.4,"#c2a278");
+x.fillStyle="#96794f";for(let i2=0;i2<3;i2++)F(2.2,5.4+i2*.9,3.6,.3);
+poly([[1.8,4.7],[4,3.2],[6.2,4.7]],"#d9b26a");
+x.fillStyle="#e8c15a";for(let i2=0;i2<5;i2++)F(2.2+i2*.75,4.1,.4,.6);
+F(3.6,6.4,1.2,1.4,"#2e2418");
+glow(4,3.8,1.6,"rgba(232,193,90,.35)")}
+else if(era<=4){SH(3.4);
+F(1.9,4.2,4.4,3.7,"#8a6d44");F(1.9,4.2,4.4,.4,"#9a7c54");
+x.strokeStyle="#6b5233";x.lineWidth=.5;for(let i2=0;i2<3;i2++){x.beginPath();x.moveTo(2.3,5+i2*1);x.lineTo(5.9,5+i2*1);x.stroke()}
+poly([[1.5,4.4],[4.1,2],[6.7,4.4]],"#6b5233");
+F(3.4,6,1.4,1.9,"#2e2418");F(2.4,5.1,1,.9,"#e8c15a");F(4.6,5.1,1,.9,"#e8c15a")}
+else{SH(3.4);
+F(2.6,2.2,3,5.7,"#b7c2d6");F(2.6,2.2,.5,5.7,"#8d99b0");F(5.1,2.2,.5,5.7,"#98a6bd");
+poly([[2.5,2.3],[4.1,.9],[5.7,2.3]],"#8d99b0");
+F(3.4,5.8,1.4,2.1,"#2c3446");F(2.9,3.4,2.4,.8,"#5fd8ff");glow(4.1,3.8,1.4,"rgba(95,216,255,.4)")}}
+else if(type==="canal"){SH(3.6);
+const stone=era>=2;
+F(.4,4.2,7.2,2.6,"#2f6f8f");
+x.fillStyle="#3f8fb0";for(let i2=0;i2<3;i2++)F(1+i2*2.2,4.7,1.4,.5);
+x.fillStyle="rgba(207,233,242,.6)";F(.4,4.2,7.2,.5);
+if(stone){F(.4,3.6,7.2,.6,"#9aa1af");F(.4,6.8,7.2,.6,"#9aa1af");x.strokeStyle="#7c8290";x.lineWidth=.3;for(let i2=0;i2<5;i2++){x.beginPath();x.moveTo(.8+i2*1.4,3.6);x.lineTo(.8+i2*1.4,4.2);x.stroke()}}
+else{F(.4,3.5,7.2,.7,"#a8895e");F(.4,6.7,7.2,.7,"#a8895e")}
+x.strokeStyle="#5a8a3c";x.lineWidth=.5;for(let i2=0;i2<3;i2++){const rx2=.9+i2*2.6;x.beginPath();x.moveTo(rx2,3.5);x.lineTo(rx2-.3,2.3);x.stroke();x.beginPath();x.moveTo(rx2+.5,3.5);x.lineTo(rx2+.9,2.5);x.stroke()}
+F(.8,7.2,1.6,.5,"#6f9a3c");F(5.4,7.2,1.8,.5,"#6f9a3c")}
+else if(type==="wall"){
+if(era<=1){SH(3.6);
+F(1,4,6,3.8,"#a8895e");F(1,4,6,.4,"#bb9b70");
+x.fillStyle="#96794f";for(let i2=0;i2<3;i2++)F(1.2,4.9+i2*.95,5.6,.3);
+for(let i2=0;i2<3;i2++)F(1+i2*2.2,3,1.5,1.1,"#a8895e");
+F(3.5,6.2,1.4,1.6,"#2e2418")}
+else if(era<=3){SH(3.6);
+brick(1,4,6,3.8,"#9aa1af","#7c8290");
+for(let i2=0;i2<3;i2++)F(1+i2*2.2,3,1.5,1.1,"#9aa1af");F(1,4,6,.4,"#b7bdc9");
+F(3.5,6.2,1.4,1.6,"#2e2418");flag(1.4,3,1.8)}
+else if(era===4){SH(3.6);
+brick(1,3.6,6,4.2,"#a45a3c","#7d4128");
+for(let i2=0;i2<3;i2++)F(.9+i2*2.2,2.6,1.6,1.1,"#a45a3c");F(3.4,6,1.4,1.8,"#1c1c24");flag(5.6,2.6,2)}
+else{SH(3.6);
+F(1,3.8,6,4,"#5a6070");F(1,3.8,6,.5,"#6e7482");F(1,3.8,.7,4,"#454e5e");
+for(let i2=0;i2<3;i2++)F(.9+i2*2.2,2.8,1.7,1.2,"#5a6070");
+F(1.2,3.9,5.6,.8,color);F(3.4,5.8,1.4,2,"#141c2c");F(2.6,4.9,1,.8,"#8fe0ff");glow(6.2,3.4,1.4,"rgba(143,224,255,.5)")}}
+else if(type==="aqueduct"){SH(7.4);
+F(1,8.4,14,1.6,"#c9cdd8");F(1,10,14,.7,"#9aa1af");
+x.fillStyle="#2f6f8f";F(1.4,8.9,13.2,.7,"#3f8fb0");
+x.fillStyle="rgba(207,233,242,.55)";F(1.4,8.9,13.2,.28);
+for(let i2=0;i2<3;i2++){const cx2=3.4+i2*4.4;F(cx2,10.7,1.7,5.3,"#b7bdc9");F(cx2,10.7,.5,5.3,"#9aa1af");
+x.fillStyle="#b7bdc9";x.beginPath();x.moveTo(cx2-1.6,10.7);x.lineTo(cx2-1.6,14.2);x.quadraticCurveTo(cx2+.85,16.6,cx2+3.3,14.2);x.lineTo(cx2+3.3,10.7);x.closePath();x.fill();
+F(cx2-1.6,10.2,4.9,.7,"#c9cdd8")}
+F(.8,8,1,.9,"#9aa1af");F(14.2,8,1,.9,"#9aa1af");
+if(era>=4){F(1.6,9.9,.7,6,"#8d93a1");F(13.7,9.9,.7,6,"#8d93a1")}}
+else if(type==="workshop"){
+if(era<=3){SH(7.2);
+F(1,9.6,14,6.2,"#b8a07a");
+x.strokeStyle="#8a6d44";x.lineWidth=.6;x.strokeRect(1.2,9.8,13.6,5.8);
+F(2,6.4,3.6,3.4,"#a45a3c");F(2,6.4,3.6,.5,"#8a4830");poly([[1.7,6.6],[3.8,4.6],[5.9,6.6]],"#8a4830");
+F(2.9,8.6,1.6,1.4,"#2e2418");glow(3.7,8.8,1.8,"rgba(255,154,60,.6)");F(3.5,3.9,.6,1,"#ff9a3c");
+F(6.6,7.4,7,2.2,"#c9a25a");poly([[6.3,7.6],[10,5.8],[13.8,7.6]],"#8a6d44");
+F(7.4,9.6,2.4,1.6,"#5d4426");F(7.9,10,1.4,1.2,"#8fe0ff");
+F(11,9.9,1.8,.8,"#3a3f4d");F(11.7,10.7,.4,.9,"#2c2c34");
+F(13,9.9,1.2,1.2,"#5d4426");
+F(9.8,13,3.4,1.6,"#8a6d44");x.fillStyle="#3a3226";x.beginPath();x.arc(10.6,14.9,.7,0,TAU);x.arc(12.5,14.9,.7,0,TAU);x.fill()}
+else if(era===5){SH(7.2);
+brick(1,6.4,14,9.4,"#a45a3c","#7d4128");
+F(.8,5.8,14.4,.7,"#4a4f5a");
+F(2.4,2.6,2.2,9.6,"#8d93a1");F(2.2,2.2,2.6,.8,"#5a6070");F(2.6,4.2,1.8,.8,"#c94b4b");
+F(6,2.6,2,9.6,"#8d93a1");F(5.8,2.2,2.4,.8,"#5a6070");F(6.2,4.2,1.6,.7,"#c94b4b");
+win(9.4,8.6,2.4,1.8,!0);win(12,8.6,1.8,1.8,!0);win(9.4,12,2.4,1.8,!0);
+F(9.6,3,4,2,"#2c2c34");F(9.9,3.4,3.4,1.2,"#ffb454");glow(11.6,4,2,"rgba(255,180,84,.5)");
+F(10.4,14.6,3,1.2,"#2e2418");F(1.2,6.2,13.6,.5,color)}
+else{SH(7.2);
+F(1,5.4,14,10.4,"#3d4a63");F(1,5.4,14,.6,"#54648a");F(1,5.4,1,10.4,"#2c3446");
+for(let cc=0;cc<2;cc++){F(2.6+cc*6,7,4.4,3,"#233250");F(2.9+cc*6,7.4,3.8,2.2,"#8fe0ff")}
+F(2.6,12,10.8,2.8,"#1d2940");F(3,12.4,10,2,"#31435f");
+for(let i2=0;i2<4;i2++)F(3.4+i2*2.4,12.8,.5,1.2,"rgba(95,216,255,.7)");
+glow(5,8.4,2.4,"rgba(143,224,255,.4)");F(1.4,5.6,13.2,.6,color)}}
+else if(type==="warcamp"){SH(7.2);
+F(1,9.4,14,6.4,"#8a765c");
+x.strokeStyle="#7a5c3a";x.lineWidth=.7;x.strokeRect(1.2,9.6,13.6,6);
+for(let i2=0;i2<8;i2++)F(1.2+i2*1.75,7.4,.9,2.2,"#8a6d44");
+F(1,7.2,14,.5,"#6b4a2e");
+poly([[2.4,12.4],[4.4,8.8],[6.4,12.4]],color);poly([[3.1,12.2],[4.4,9.8],[5.7,12.2]],dark);
+poly([[7,12.8],[8.8,9.6],[10.6,12.8]],dark);poly([[7.6,12.6],[8.8,10.6],[10,12.6]],shade(color,.7));
+F(11.4,9.8,.5,2.2,"#6b4a2e");F(13,9.8,.5,2.2,"#6b4a2e");F(11.2,10.2,3.5,.5,"#6b4a2e");
+x.strokeStyle="#c9ceda";x.lineWidth=.6;x.beginPath();x.moveTo(11.8,10.1);x.lineTo(11.8,11.9);x.moveTo(12.6,10.1);x.lineTo(12.6,11.9);x.stroke();
+x.strokeStyle="#c9a25a";x.lineWidth=.6;x.beginPath();x.ellipse(9.6,14.6,3,1.2,0,0,TAU);x.stroke();
+if(era>=4){F(2,7,6,2.2,"#5a6070");F(2.3,7.4,5.4,1.2,"#8fe0ff")}
+flag(1.6,6.8,2.6);flag(14,6.8,2.6)}
+else if(type==="tradepost"){
+if(era<=3){SH(7.2);
+F(1,9.8,14,6.2,"#b8a07a");
+F(2.4,6.8,5.2,4,"#c9a25a");poly([[2,7],[5,4.8],[8,7]],color);poly([[2.7,6.9],[5,5.6],[7.3,6.9]],lite);
+door(4.2,9.6,1.6,1.4);
+for(let i2=0;i2<2;i2++){const sx3=8.6+i2*3.4;
+F(sx3,8.6,2.8,2.4,"#8a6d44");poly([[sx3-.4,8.8],[sx3+1.4,7.2],[sx3+3.2,8.8]],i2?"#c94b4b":"#5a8a3c");
+F(sx3+.3,9.2,2.2,.5,"#e8c15a");F(sx3+.3,10.1,.6,1,"#c9a25a");F(sx3+1.9,10.1,.6,1,"#c9a25a")}
+F(6.6,11.4,1.6,1.6,"#8a6d44");F(6.9,11.7,1,.4,"#6b4a2e");F(8.6,11.6,1.3,1.3,"#a8874f");
+F(3.2,11.6,1.2,1.4,"#c9a25a");F(4.6,11.8,1,1.2,"#e8c15a");
+F(13.6,7.6,.5,3,"#6b4a2e");x.strokeStyle="#c9ceda";x.lineWidth=.5;x.beginPath();x.moveTo(12.9,8.4);x.lineTo(14.4,8.4);x.stroke();F(12.8,8.5,.7,.5,"#ffd76a");F(13.8,8.5,.7,.5,"#ffd76a")}
+else{SH(7.2);
+F(1,6.8,14,9.2,"#8d93a1");F(1,6.8,14,.6,"#6e7482");F(1,6.8,1,9.2,"#5d6570");
+poly([[.6,7],[8,3.4],[15.4,7]],"#4a4f5a");poly([[2,6.8],[8,4.6],[14,6.8]],"#5d6570");
+F(6.6,11.8,2.8,4.2,"#2e2418");F(6.9,12.2,2.2,3.4,"#3a3f4d");
+win(2.6,9,1.6,1.6,!0);win(12.8,9,1.6,1.6,!0);
+for(let i2=0;i2<3;i2++)F(2.2+i2*1.6,13.8,1.2,2.2,"#8a6d44");
+F(1.4,7,13.2,.6,color)}}
 else if(type==="oreGold"){SH(3.2);
 poly([[1.7,7.4],[2.9,3.9],[4.5,2.9],[6.3,4.1],[7.6,5.6],[8,7.4]],"#6e7482");
 poly([[1.7,7.4],[2.9,3.9],[4.5,2.9],[5,5.1],[3.2,7.4]],"#828896");
@@ -1047,15 +1317,27 @@ if(layer==="T"){bakeChunkT(ch);ch.dT=!1}else if(layer==="B"){bakeChunkB(ch);ch.d
 done.push(ci);if(++n>=cap)break}
 for(const ci of done)set.delete(ci)}
 function processDirty(){const r=visibleChunkRect(),c=G.skip?4:10,c2=G.skip?3:8;drainChunks(G.dirtyT,"T",c,r);drainChunks(G.dirtyB,"B",c,r);drainChunks(G.dirtyS,"S",c2,r)}
-function rebuildChunkBuckets(){for(const ch of CH.list){ch.fires.clear();ch.lava.clear();ch.front.clear();ch.units.length=0;ch.deer.length=0}
+function rebuildChunkBuckets(){for(const ch of CH.list){ch.fires.clear();ch.lava.clear();ch.front.clear();ch.deer.length=0}
 for(const[i]of G.fires)chunkOf(i).fires.add(i);for(const[i]of G.lava)chunkOf(i).lava.add(i);for(const i of G.front)chunkOf(i).front.add(i);
-for(const u of G.units)if(!u._dead)chunkOf(idx(clamp((u.x/T)|0,0,G.W-1),clamp((u.y/T)|0,0,G.H-1))).units.push(u);
 for(const d of G.deer)chunkOf(idx(clamp((d.x/T)|0,0,G.W-1),clamp((d.y/T)|0,0,G.H-1))).deer.push(d)}
-function setTile(x,y,t){if(!inB(x,y))return;const i=idx(x,y);if(G.tiles[i]===t)return;G.tiles[i]=t;G.variant[i]=RI(4);dirtyT(i);
+function startLavaFlow(indices,maxTiles=LAVA_FLOW_MAX_TILES){const limit=Math.max(0,Math.floor(maxTiles)),tiles=[...new Set(indices)].filter(i=>Number.isInteger(i)&&i>=0&&i<G.tiles.length).slice(0,limit),id=G.lavaFlowNext++;
+G.lavaFlows.set(id,{startedAt:G.time,remaining:limit-tiles.length});
+for(const i of tiles){if(G.tiles[i]!==TT.LAVA)setTile(i%G.W,(i/G.W)|0,TT.LAVA,id);else{G.lava.set(i,id);chunkOf(i).lava.add(i)}}
+return id}
+function restoreLavaState(savedTiles,savedFlows,nextId){G.lava.clear();G.lavaFlows.clear();let maxId=0;
+if(Array.isArray(savedFlows))for(const entry of savedFlows){if(!Array.isArray(entry)||!Number.isSafeInteger(entry[0])||entry[0]<1)continue;
+const id=entry[0],startedAt=Number.isFinite(entry[1])?Math.min(entry[1],G.time):G.time,remaining=Number.isFinite(entry[2])?clamp(Math.floor(entry[2]),0,LAVA_FLOW_MAX_TILES):0;
+G.lavaFlows.set(id,{startedAt,remaining});maxId=Math.max(maxId,id)}
+if(Array.isArray(savedTiles))for(const entry of savedTiles){if(!Array.isArray(entry)||!Number.isInteger(entry[0])||entry[0]<0||entry[0]>=G.tiles.length||G.tiles[entry[0]]!==TT.LAVA)continue;
+if(G.lavaFlows.has(entry[1]))G.lava.set(entry[0],entry[1])}
+let fallback=null;for(let i=0;i<G.tiles.length;i++)if(G.tiles[i]===TT.LAVA&&!G.lava.has(i)){if(fallback==null){fallback=++maxId;G.lavaFlows.set(fallback,{startedAt:G.time,remaining:0})}G.lava.set(i,fallback)}
+const active=new Set(G.lava.values());for(const id of G.lavaFlows.keys())if(!active.has(id))G.lavaFlows.delete(id);
+G.lavaFlowNext=Math.max(Number.isSafeInteger(nextId)&&nextId>0?nextId:1,maxId+1)}
+function setTile(x,y,t,lavaFlowId){if(!inB(x,y))return;const i=idx(x,y);if(G.tiles[i]===t)return;G.tiles[i]=t;G.variant[i]=RI(4);dirtyT(i);
 if(!walk(t)){removeStructAt(i);if(G.road[i]){G.road[i]=0;G.roadEra[i]=0;dirtyS(i)}if(G.claim[i]){G.claim[i]=0;dirtyB(i)}
 if(G.fires.delete(i))chunkOf(i).fires.delete(i);if(G.lava.delete(i))chunkOf(i).lava.delete(i)}
 if(t===TT.WATER||t===TT.DEEP){if(G.fires.delete(i))chunkOf(i).fires.delete(i);G.ashT.delete(i);if(G.lava.delete(i))chunkOf(i).lava.delete(i)}
-if(t===TT.LAVA&&!G.lava.has(i)){G.lava.set(i,RR(10,18));chunkOf(i).lava.add(i)}if(t===TT.ASH&&!G.ashT.has(i))G.ashT.set(i,RR(45,90))}
+if(t===TT.LAVA&&!G.lava.has(i)){if(!G.lavaFlows.has(lavaFlowId)){lavaFlowId=G.lavaFlowNext++;G.lavaFlows.set(lavaFlowId,{startedAt:G.time,remaining:0})}G.lava.set(i,lavaFlowId);chunkOf(i).lava.add(i)}if(t===TT.ASH&&!G.ashT.has(i))G.ashT.set(i,RR(45,90))}
 function removeStructAt(i){const s=G.structs.get(i);if(!s)return;
 if(s.type==="ore"){G.ores=G.ores.filter(o=>o!==s.ore);G.structs.delete(i);dirtyS(i);return}
 const v=getVillage(s.v);if(v)destroyHouse(v,s)}
@@ -1084,6 +1366,7 @@ function pickBelief(sp){const pool=BELIEFS[sp]||BELIEFS.human;const used=new Set
 function pickGoal(sp){const ids=(RACE_GOALS[sp]||RACE_GOALS.human).filter(id=>GOALS[id]);const used=new Set(G.kingdoms.filter(k=>k.alive).map(k=>k.goal));let free=ids.filter(id=>!used.has(id));if(!free.length)free=ids;return pick(free)}
 function civMods(k){const m={};for(const key of MOD_KEYS)m[key]=0;const add=eff=>{if(eff)for(const key of MOD_KEYS)if(eff[key])m[key]+=eff[key]};
  add(beliefOf(k)&&beliefOf(k).eff);add(goalOf(k)&&goalOf(k).eff);const kg=getKing(k);add(kg&&kg.idea&&kg.idea.eff);
+ for(const id of(k.inventions||[])){const inv=INVENTIONS[id];if(inv)add(inv.eff)}
  if(k&&k.destiny){m.growth+=.03*k.destiny;m.knowledge+=.04*k.destiny;m.military+=.025*k.destiny;m.happy+=.02*k.destiny}
  return m}
 function destinyTier(drive){return drive>=85?3:drive>=55?2:drive>=28?1:0}
@@ -1092,7 +1375,7 @@ function createKingdom(sp,colorOverride){const used=G.kingdoms.map(k=>k.name);le
 while(used.includes(name))name=pick(SPECIES[sp].kn)+" "+n++;
 const bl=pickBelief(sp),gl=pickGoal(sp);
 const sameRace=G.kingdoms.filter(k=>k.sp===sp).length,color=colorOverride||(sameRace?hexHsl(SPECIES[sp].color,sameRace*47):SPECIES[sp].color);
-const k={id:G.kingdoms.length,name,sp,color,agg:SPECIES[sp].agg*RR(.85,1.2),rel:{},wars:new Set(),cas:0,alive:true,founded:G.time,kingId:null,reigns:0,techEra:0,knowledge:0,religion:null,gov:"tribal",govT:0,wealth:0,
+const k={id:G.kingdoms.length,name,sp,color,agg:SPECIES[sp].agg*RR(.85,1.2),rel:{},wars:new Set(),cas:0,alive:true,founded:G.time,kingId:null,reigns:0,techEra:0,knowledge:0,religion:null,gov:"tribal",govT:0,wealth:0,inventions:[],
  beliefId:bl.id,goal:gl,drive:6+RI(20),power:0,peakPower:0,destiny:0,mods:null};
 G.kingdoms.push(k);k.mods=civMods(k);
 for(const o of G.kingdoms){if(o===k||!o.alive)continue;
@@ -1111,13 +1394,29 @@ const idea=pickLeaderIdea(k);u.idea=idea;u.ideaId=idea.id;k.mods=civMods(k);
 burst(u.x,u.y-6,"gold",10,30);G.ctlDirty=true;
 if(!quiet){log("birth",`👑 ${u.name} crowned ${govTitle(k)} of ${k.name} — a voice for ${idea.name}.`);announce("crown",govTitle(k).toUpperCase()+" TAKES POWER",`${u.name} now leads ${k.name}`);AU.chime()}
 else log("birth",`👑 ${u.name} takes the first seat of power in ${k.name} — a voice for ${idea.name}.`)}
+/* Cities rise whole: walls, canals and aqueduct sites placed by the founders */
+function wallRing(v,n){let placed=0;const off=((v.id*47)%360)*Math.PI/180;
+for(let t=0;t<n*3&&placed<n;t++){const a=off+t/(n*3)*TAU,x=Math.round(v.x+Math.cos(a)*5),y=Math.round(v.y+Math.sin(a)*5);
+if(!inB(x,y)||!structFits(v,x,y,1,1))continue;
+const h={type:"wall",x,y,hp:BUILD_HP.wall,max:BUILD_HP.wall,v:v.id,k:v.k};v.houses.push(h);registerHouse(v,h,true);placed++}
+return placed}
+function wallSpot(v){const off=((v.id*47)%360)*Math.PI/180;for(let t=0;t<24;t++){const a=off+t/24*TAU,x=Math.round(v.x+Math.cos(a)*5),y=Math.round(v.y+Math.sin(a)*5);if(inB(x,y)&&structFits(v,x,y,1,1))return{x,y}}return null}
+function canalSpot(v){for(let r=2;r<=6;r++)for(let a=0;a<14;a++){const x=Math.round(v.x+Math.cos(a/14*TAU)*r),y=Math.round(v.y+Math.sin(a/14*TAU)*r);if(inB(x,y)&&structFits(v,x,y,1,1)&&waterAdjacent(x,y))return{x,y}}return null}
+function aqueductSpot(v){for(let r=3;r<=9;r++)for(let a=0;a<12;a++){const x=Math.round(v.x+Math.cos(a/12*TAU)*r),y=Math.round(v.y+Math.sin(a/12*TAU)*r);if(!inB(x,y)||!structFits(v,x,y,2,1))continue;if(coastNear(x,y,2))return{x,y}}return null}
 function foundVillage(tx,ty,k,seeded){if(!suitable(tx,ty))return null;const sp=SPECIES[k.sp];
-const v={id:G.nextId++,k:k.id,x:tx,y:ty,name:pick(sp.vp)+pick(sp.vs),pop:4,stock:{food:18,wood:12,stone:4,metal:0},happy:62,houses:[],radius:4,units:0,deaths:0,blessT:0,lastExp:G.time,project:null,roadTo:null,roadDone:false,obj:null,objT:0,
-techEra:0,knowledge:0,wealth:0,coast:false,resGathered:{food:0,wood:0,stone:0,metal:0},religion:null,faith:0,founded:G.time,mages:0};
+const v={id:G.nextId++,k:k.id,x:tx,y:ty,name:pick(sp.vp)+pick(sp.vs),pop:8,stock:{food:34,wood:24,stone:14,metal:0},happy:62,houses:[],radius:4,units:0,deaths:0,blessT:0,lastExp:G.time,project:null,roadTo:null,roadDone:false,obj:null,objT:0,
+techEra:0,knowledge:6,wealth:0,coast:false,resGathered:{food:0,wood:0,stone:0,metal:0},religion:null,faith:0,founded:G.time,eraT:G.time,mages:0,walls:0,warcamps:0,tp:0};
 G.villages.push(v);G.vMap.set(v.id,v);
 const hall={type:"hall",x:tx,y:ty,hp:120,max:120,v:v.id,k:k.id};v.houses.push(hall);registerHouse(v,hall,true);
-if(G.tiles[idx(tx,ty)]===TT.FOREST)setTile(tx,ty,TT.GRASS);expandClaims(v);paveVillage(v,2);
-if(!seeded){log("birth",`${v.name} founded by ${k.name}`);AU.spawn();burst(v.x*T+4,v.y*T+4,"gold",10,30);if(!getKing(k))crownKing(k,v,false)}
+if(G.tiles[idx(tx,ty)]===TT.FOREST)setTile(tx,ty,TT.GRASS);
+/* a grid of mud-brick homes, a granary and the first ring of city walls */
+for(let i2=0;i2<5;i2++)addHouse(v,"house");
+addHouse(v,"granary");
+wallRing(v,5);
+v.coast=false;for(let dy=-4;dy<=4&&!v.coast;dy++)for(let dx=-4;dx<=4;dx++){if(inB(tx+dx,ty+dy)){const tt2=G.tiles[idx(tx+dx,ty+dy)];if(tt2===TT.WATER||tt2===TT.DEEP){v.coast=true;break}}}
+if(v.coast){const cs=canalSpot(v);if(cs){const cw={type:"canal",x:cs.x,y:cs.y,hp:BUILD_HP.canal,max:BUILD_HP.canal,v:v.id,k:v.k};v.houses.push(cw);registerHouse(v,cw,true)}}
+expandClaims(v);paveVillage(v,4);
+if(!seeded){log("birth",`🏛 ${v.name} rises — ${k.name} founds a mud-brick city of walls and canals.`);AU.spawn();burst(v.x*T+4,v.y*T+4,"gold",14,36);if(!getKing(k))crownKing(k,v,false)}
 let best=null,bd=45*45;for(const o of G.villages){if(o===v||o.k!==v.k)continue;const d=(o.x-tx)**2+(o.y-ty)**2;if(d<bd){bd=d;best=o}}
 if(best)v.roadTo=best.id;G.ctlDirty=true;return v}
 function registerHouse(v,h,bake){const w=structSize(h.type);
@@ -1171,7 +1470,8 @@ for(let i=0;i<G.claim.length;i++)if(G.claim[i]===k.id+1){G.claim[i]=0;dirtyB(i)}
 log("nuke",`${k.name} is unmade by divine will — its people wander again.`);announce("unmade","A REALM IS UNMADE",`${k.name} dissolves into wandering tribes`);AU.rumble();G.ctlDirty=true}
 function clearClaims(v){for(let i=0;i<G.claim.length;i++)if(G.claim[i]===v.k+1){const x=i%G.W,y=(i/G.W)|0;if((x-v.x)**2+(y-v.y)**2<=v.radius*v.radius*1.3){G.claim[i]=0;dirtyB(i)}}}
 function expandClaims(v){const kk=G.kingdoms[v.k],md=kk?kk.mods||civMods(kk):null;
- const r=Math.min(13,Math.round((3+Math.sqrt(v.houses.length)*1.6+v.pop*.06)*(1+(md?md.expand*.4:0))));v.radius=r;
+ let hc=0;for(const h of v.houses)if(h.type!=="wall")hc++;
+ const r=Math.min(13,Math.round((3+Math.sqrt(hc)*1.6+v.pop*.06)*(1+(md?md.expand*.4:0))));v.radius=r;
 for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(dx*dx+dy*dy>r*r)continue;const x=v.x+dx,y=v.y+dy;if(!inB(x,y))continue;
 const i=idx(x,y);if(!landish(G.tiles[i]))continue;if((G.claim[i]===0||G.claim[i]===v.k+1)&&G.claim[i]!==v.k+1){G.claim[i]=v.k+1;dirtyB(i)}}}
 function getVillage(id){return G.vMap.get(id)||null}
@@ -1201,7 +1501,7 @@ const nv=G.villages.find(v=>v.k===k.id);if(nv)crownKing(k,nv,false)}}}
 if(killer&&killer.mon==="zombie"&&!u.mon&&u.role!=="king"&&G.units.length<S.cap&&R()<.7){spawnMonster("zombie",u.x,u.y);if(AU.gate("infect",4000))log("monster","The dead rise… a plague of zombies spreads!")}
 if(u.mon==="dragon"){log("info","The dragon falls! Songs will be sung.");burst(u.x,u.y,"gold",24,60);AU.bless()}
 if(G.sel&&G.sel.kind==="unit"&&G.sel.id===u.id)renderSide()}
-function unitSprite(u){const frame=((performance.now()/180+u.bob*3)|0)%2;
+function unitSprite(u,fbase){const frame=((fbase+u.bob*3)|0)%2;
 const color=u.mon?MON[u.mon].color:(u.k!=null&&G.kingdoms[u.k]?G.kingdoms[u.k].color:SPECIES[u.sp||"human"].color);
 const era=u.mon?0:unitEra(u);
 if(u._spr&&u._sf===frame&&u._sfa===u.face&&u._sro===u.role&&u._sco===color&&u._sera===era)return u._spr;
@@ -1227,14 +1527,34 @@ if(u.role==="mage"){x.fillStyle="#5b3f8f";x.fillRect(cx-3,legY-4.8,6,5.6);x.fill
 x.fillStyle="#3f2c66";x.fillRect(cx-2.4,legY-8.4,4.8,3.8);x.fillStyle="#e0d7ff";x.fillRect(cx-2.6,legY-9.6,5.2,1.2);
 x.fillStyle="#ffd76a";x.fillRect(u.face>0?cx+3.4:cx-4.2,legY-11.5,.9,9.5);x.fillStyle="#8fe0ff";x.fillRect(u.face>0?cx+3:cx-4.6,legY-13,1.6,1.6)}
 else if(u.role==="soldier"){
-if(era===0){if(u.sp==="elf"){x.fillStyle="#8a6d3c";x.fillRect(u.face>0?cx+2.4:cx-3.2,legY-9,1,7);x.fillStyle="#e8e4d0";x.fillRect(u.face>0?cx+3.2:cx-3.6,legY-8,.6,5)}
+const er=clamp(era,0,6);
+/* Tribal — club & spear (elf: bow) */
+if(er===0){if(u.sp==="elf"){x.fillStyle="#8a6d3c";x.fillRect(u.face>0?cx+2.4:cx-3.2,legY-9,1,7);x.fillStyle="#e8e4d0";x.fillRect(u.face>0?cx+3.2:cx-3.6,legY-8,.6,5)}
 else{x.fillStyle="#8a6d3c";x.fillRect(u.face>0?cx+2.6:cx-3.4,legY-10,.8,9);x.fillStyle="#c9ceda";x.fillRect(u.face>0?cx+2.4:cx-3.6,legY-11.2,1.2,1.6)}}
-else if(era===1){x.fillStyle="#c9ceda";x.fillRect(u.face>0?cx+2.8:cx-3.6,legY-9,.9,6);x.fillStyle="#8d93a1";x.fillRect(u.face>0?cx+2.6:cx-3.8,legY-3.6,1.4,1.2);
+/* Ancient — spear & wicker shield */
+else if(er===1){x.fillStyle="#8a6d3c";x.fillRect(u.face>0?cx+2.6:cx-3.4,legY-10,.8,9);
+x.fillStyle="#c9ceda";x.fillRect(u.face>0?cx+2.4:cx-3.6,legY-11.2,1.2,1.6);
+x.fillStyle=color;x.beginPath();x.arc(u.face>0?cx-2.8:cx+2.8,legY-6,2.1,0,TAU);x.fill();
+x.fillStyle=shade(color,1.35);x.beginPath();x.arc(u.face>0?cx-2.8:cx+2.8,legY-6,1,0,TAU);x.fill()}
+/* Classical — xiphos & hoplon, bronze crest */
+else if(er===2){x.fillStyle="#c9ceda";x.fillRect(u.face>0?cx+2.8:cx-3.6,legY-9,.9,6);
+x.fillStyle=color;x.beginPath();x.arc(u.face>0?cx-2.8:cx+2.8,legY-6,2.3,0,TAU);x.fill();
+x.fillStyle=shade(color,1.3);x.beginPath();x.arc(u.face>0?cx-2.8:cx+2.8,legY-6,1.15,0,TAU);x.fill();
+x.fillStyle="#c9a25a";x.fillRect(cx-2.4,legY-9.8,4.8,1.2)}
+/* Medieval — sword & kite shield */
+else if(er===3){x.fillStyle="#c9ceda";x.fillRect(u.face>0?cx+2.8:cx-3.6,legY-9,.9,6);x.fillStyle="#8d93a1";x.fillRect(u.face>0?cx+2.6:cx-3.8,legY-3.6,1.4,1.2);
 x.fillStyle=color;x.fillRect(u.face>0?cx-3.6:cx+2,legY-7.6,2.4,3.6);x.fillStyle=shade(color,1.3);x.fillRect(u.face>0?cx-3.6:cx+2,legY-7.6,2.4,.8)}
-else if(era===2){x.fillStyle="#4a3b2a";x.fillRect(u.face>0?cx+2.2:cx-4,legY-6.6,2.2,1.2);x.fillStyle="#2c2c34";x.fillRect(u.face>0?cx+3.6:cx-5.2,legY-6.2,1.6,.8);
+/* Industrial — bolt rifle */
+else if(er===4){x.fillStyle="#4a3b2a";x.fillRect(u.face>0?cx+2.2:cx-4,legY-6.6,2.2,1.2);x.fillStyle="#2c2c34";x.fillRect(u.face>0?cx+3.6:cx-5.2,legY-6.2,1.6,.8);
 x.fillStyle=color;x.fillRect(u.face>0?cx-3:cx+1.6,legY-8.4,1.6,2)}
-else{x.fillStyle="#2c2c34";x.fillRect(u.face>0?cx+1.8:cx-4.2,legY-6.8,2.6,1.1);x.fillStyle="#57504a";x.fillRect(u.face>0?cx+3.6:cx-5,legY-6.6,1.2,.7);
-x.fillStyle=color;x.fillRect(u.face>0?cx-2.8:cx+1.4,legY-8.6,1.6,2.2);x.fillStyle="#8fe0ff";x.fillRect(u.face>0?cx+4.4:cx-5.4,legY-6.4,.8,.6)}}
+/* Modern — assault rifle with sight */
+else if(er===5){x.fillStyle="#2c2c34";x.fillRect(u.face>0?cx+1.8:cx-4.2,legY-6.8,2.6,1.1);x.fillStyle="#57504a";x.fillRect(u.face>0?cx+3.6:cx-5,legY-6.6,1.2,.7);
+x.fillStyle=color;x.fillRect(u.face>0?cx-2.8:cx+1.4,legY-8.6,1.6,2.2);x.fillStyle="#8fe0ff";x.fillRect(u.face>0?cx+4.4:cx-5.4,legY-6.4,.8,.6)}
+/* Futuristic — energy rifle */
+else{x.fillStyle="#2c3444";x.fillRect(u.face>0?cx+1.8:cx-4.6,legY-6.8,2.8,1.1);
+x.fillStyle="#8fe0ff";x.fillRect(u.face>0?cx+4.2:cx-5.2,legY-6.6,1,.7);
+x.fillStyle="rgba(143,224,255,.45)";x.beginPath();x.arc(u.face>0?cx+4.4:cx-4.8,legY-6.2,1.4,0,TAU);x.fill();
+x.fillStyle=color;x.fillRect(u.face>0?cx-2.8:cx+1.4,legY-8.6,1.6,2.2)}}
 else if(u.role==="builder"){x.fillStyle="#8a765c";x.fillRect(u.face>0?cx+2.8:cx-4,legY-5,1.4,3.4);x.fillStyle="#c9ceda";x.fillRect(u.face>0?cx+2.2:cx-4.6,legY-6,2.6,1.4)}
 else if(u.role==="gatherer"){x.fillStyle="#a8874f";x.fillRect(u.face>0?cx+2.4:cx-4.2,legY-3.4,2,2.4)}}
 unitSpr.set(key,spr)}
@@ -1283,10 +1603,9 @@ if(p){r.u.path=p;r.u.pi=0;if(r.u.state==="pathing")r.u.state="move"}else{r.u.tas
 
 /* 10 · HASH & COMBAT */
 const hash=new Map();
-function bucketUnits(){G.vUnits.clear();G.kSol={};for(const ch of CH.list){ch.units.length=0;ch.deer.length=0}
+function bucketUnits(){G.vUnits.clear();G.kSol={};for(const ch of CH.list){ch.deer.length=0}
 for(const d of G.deer)chunkOf(idx(clamp((d.x/T)|0,0,G.W-1),clamp((d.y/T)|0,0,G.H-1))).deer.push(d);
 for(const u of G.units){if(u._dead)continue;
-chunkOf(idx(clamp((u.x/T)|0,0,G.W-1),clamp((u.y/T)|0,0,G.H-1))).units.push(u);
 if(u.v!=null){let a=G.vUnits.get(u.v);if(!a){a=[];G.vUnits.set(u.v,a)}a.push(u)}
 if(u.k!=null&&u.role==="soldier")G.kSol[u.k]=(G.kSol[u.k]||0)+1}}
 function bucketFx(){for(const ch of CH.list){ch.fires.clear();ch.lava.clear();ch.front.clear()}
@@ -1294,23 +1613,40 @@ for(const[i]of G.fires)chunkOf(i).fires.add(i);for(const[i]of G.lava)chunkOf(i).
 function buildHash(){hash.clear();for(const u of G.units){if(u._dead)continue;const k=((u.x/32)|0)+((u.y/32)|0)*1024;let a=hash.get(k);if(!a){a=[];hash.set(k,a)}a.push(u)}}
 function nearUnits(x,y,r,fn){const cx=(x/32)|0,cy=(y/32)|0,r2=r*r;
 for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=hash.get(cx+dx+(cy+dy)*1024);if(!a)continue;for(const u of a)if(!u._dead&&dist2(u.x,u.y,x,y)<=r2)fn(u)}}
+/* closure-free variant for the hottest scans — reuses one buffer, zero per-call GC churn */
+const NRBUF=[];
+function nearBuf(x,y,r){NRBUF.length=0;const cx=(x/32)|0,cy=(y/32)|0,r2=r*r;
+for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const a=hash.get(cx+dx+(cy+dy)*1024);if(!a)continue;
+for(let i=0;i<a.length;i++){const u=a[i];if(!u._dead&&dist2(u.x,u.y,x,y)<=r2)NRBUF.push(u)}}return NRBUF}
 function hostile(a,b){if(a===b||a._dead||b._dead)return false;if(a.mon||b.mon)return true;if(a.k==null||b.k==null)return false;
 const ka=G.kingdoms[a.k],kb=G.kingdoms[b.k];return ka&&kb&&ka.wars.has(b.k)}
 function combatTick(dt=.1){buildHash();
+/* formation pass — soldiers standing with 2+ comrades lock into formation */
+for(const u of G.units){if(u._dead)continue;u.form=false;if(u.role!=="soldier"||u.k==null||u.mon)continue;
+const nb=nearBuf(u.x,u.y,26);let a=0;for(let i=0;i<nb.length;i++){const e=nb[i];if(e!==u&&!e._dead&&!e.mon&&e.k===u.k&&e.role==="soldier")a++}u.form=a>=2}
 for(const u of G.units){if(u._dead)continue;if(u.cd>0){u.cd-=dt;continue}if(u.role==="king")continue;
 if(u.role!=="soldier"&&!u.mon&&(u.role!=="builder"&&u.role!=="gatherer"))continue;
 if(G.skip&&u.role!=="soldier"&&!u.mon)continue;
-const era=unitEra(u),ranged=(u.sp==="elf"&&u.role==="soldier")||(u.role==="soldier"&&era>=2),range=u.mon==="demon"?12:ranged?(era>=3?36:era>=2?26:30):8;let best=null,bd=range*range;
-nearUnits(u.x,u.y,range,e=>{if(!hostile(u,e))return;const d=dist2(u.x,u.y,e.x,e.y);if(d<bd){bd=d;best=e}});
+const era=clamp(unitEra(u),0,6),ranged=(u.sp==="elf"&&u.role==="soldier")||(u.role==="soldier"&&era>=4),range=u.mon==="demon"?12:ranged?(era>=6?40:era>=5?36:era>=4?26:30):8;let best=null,bd=range*range;
+const nb=nearBuf(u.x,u.y,range);for(let i=0;i<nb.length;i++){const e=nb[i];if(!hostile(u,e))continue;const d=dist2(u.x,u.y,e.x,e.y);if(d<bd){bd=d;best=e}}
 if(best){if(u.role!=="soldier"&&!u.mon&&R()<.5)continue;u.cd=u.mon==="demon"?.8:.6;
-let dmg=u.mon?MON[u.mon].dmg:u.role==="soldier"?SPECIES[u.sp].sdmg+era*2:2;if(u.buff>0)dmg*=1.5;if(u.curse>0)dmg*=.7;u.face=best.x<u.x?-1:1;
-if(ranged&&G.arrows.length<160){G.arrows.push({x:u.x,y:u.y-6,tx:best.x,ty:best.y-5,t:0,dur:era>=3?.09:.18,dmg,target:best,src:u,gun:era>=2});
-if(era>=2&&G.effects.length<70)G.effects.push({type:"muzzle",x:u.x+(best.x>u.x?4.5:-4.5),y:u.y-6,t:0,dur:.09,ang:Math.atan2(best.y-5-(u.y-6),best.x-u.x)})}
+let dmg=u.mon?MON[u.mon].dmg:u.role==="soldier"?SPECIES[u.sp].sdmg+Math.round(era*1.5):2;
+/* doctrine strike bonus when fighting in formation */
+const doc=u.role==="soldier"&&!u.mon&&G.kingdoms[u.k]?doctrineOf(G.kingdoms[u.k]):null;
+if(doc&&u.form)dmg*=1+doc.a;
+/* the target's formation soaks damage; home ground & standing walls soak more */
+if(best.role==="soldier"&&!best.mon){const bk=G.kingdoms[best.k];
+if(bk){const dDef=doctrineOf(bk);if(dDef&&best.form)dmg*=1-dDef.d}
+if(best.v!=null){const hv=getVillage(best.v);
+if(hv&&dist2(best.x,best.y,hv.x*T+4,hv.y*T+4)<=(hv.radius*T)**2)dmg*=(hv.walls||0)>0?.72:.85}}
+if(u.buff>0)dmg*=1.5;if(u.curse>0)dmg*=.7;u.face=best.x<u.x?-1:1;
+if(ranged&&G.arrows.length<160){G.arrows.push({x:u.x,y:u.y-6,tx:best.x,ty:best.y-5,t:0,dur:era>=5?.09:.18,dmg,target:best,src:u,gun:era>=4});
+if(era>=4&&G.effects.length<70)G.effects.push({type:"muzzle",x:u.x+(best.x>u.x?4.5:-4.5),y:u.y-6,t:0,dur:.09,ang:Math.atan2(best.y-5-(u.y-6),best.x-u.x)})}
 else{best.hp-=dmg;burst(best.x,best.y-4,"spark",2,18);if(best.hp<=0)killUnit(best,u,"combat")}continue}
 if(u.role==="soldier"||u.mon){const tx=(u.x/T)|0,ty=(u.y/T)|0;
 outer:for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!inB(tx+dx,ty+dy))continue;const s=G.structs.get(idx(tx+dx,ty+dy));
 if(!s||s.type==="ore"||s.k===u.k||s.k<0)continue;if(u.k!=null&&s.k>=0&&!G.kingdoms[u.k].wars.has(s.k)&&!u.mon)continue;
-u.cd=.7;s.hp-=u.mon?MON[u.mon].dmg:SPECIES[u.sp].sdmg+era*2;burst((tx+dx)*T+4,(ty+dy)*T+4,"dust",2,16);
+u.cd=.7;s.hp-=u.mon?MON[u.mon].dmg:SPECIES[u.sp].sdmg+Math.round(era*1.5);burst((tx+dx)*T+4,(ty+dy)*T+4,"dust",2,16);
 if(s.hp<=0){const v=getVillage(s.v);if(v)destroyHouse(v,s)}break outer}}}
 for(const a of[...G.arrows]){a.t+=dt;if(a.t>=a.dur){G.arrows.splice(G.arrows.indexOf(a),1);
 if(!a.target._dead){a.target.hp-=a.dmg;burst(a.tx,a.ty,a.gun?"spark":"spark",2,14);if(a.target.hp<=0)killUnit(a.target,a.src,"combat")}}}}
@@ -1318,7 +1654,7 @@ if(!a.target._dead){a.target.hp-=a.dmg;burst(a.tx,a.ty,a.gun?"spark":"spark",2,1
 /* 11 · AI */
 function villageRoleBalance(v,us){us=us||G.vUnits.get(v.id)||[];v.units=us.length;
 const k=G.kingdoms[v.k],md=k?k.mods||civMods(k):null,atWar=k&&k.wars.size>0,
-wantSol=Math.ceil((atWar?v.pop*.35:Math.max(1,v.pop*.1))*(1+(md?md.military*.9+md.war*.4:0))),
+wantSol=Math.ceil((atWar?v.pop*.35:Math.max(1,v.pop*.1))*(1+(md?md.military*.9+md.war*.4:0)+(v.warcamps||0)*.15)),
 wantBuild=(v.project||v.houses.length<Math.ceil(v.pop/4)+2||(v.roadTo&&!v.roadDone))?Math.min(4,1+Math.floor(v.pop/12)):0;
 let sol=us.filter(u=>u.role==="soldier").length,bld=us.filter(u=>u.role==="builder").length;
 for(const u of us){if(u.role==="settler"||u.role==="king"||u.role==="mage")continue;const prev=u.role;
@@ -1380,12 +1716,27 @@ if(v.roadTo&&!v.roadDone){const o=getVillage(v.roadTo);if(o){const p=findPath(v.
 if(p){u.task="road";u.path=p;u.pi=0;u.state="move";u.x=v.x*T+4;u.y=v.y*T+4;return}v.roadDone=true}else v.roadDone=true}
 const dmg=v.houses.find(h=>h.hp<h.max);if(dmg){u.task="repair";u.ftarget=dmg;requestPath(u,dmg.x,dmg.y);return}
 u.task="wander";requestPath(u,clamp(v.x+RI(9)-4,1,G.W-2),clamp(v.y+RI(9)-4,1,G.H-2))}
-else if(u.role==="soldier"){if(u.state==="move"&&u.task==="march")return;
-let enemy=null,bd=14*14*T*T;nearUnits(u.x,u.y,14*T,e=>{if(!hostile(u,e))return;const d=dist2(u.x,u.y,e.x,e.y);if(d<bd){bd=d;enemy=e}});
-if(enemy){u.task="engage";u.engage=enemy;u.path=null;u.state="chase";return}
-if(u.state!=="idle"&&u.task==="engage")return;const k=G.kingdoms[u.k];
-if(k&&k.wars.size&&v.obj){u.task="march";requestPath(u,v.obj.x+RI(5)-2,v.obj.y+RI(5)-2);return}
-if(u.state==="idle"){u.task="patrol";requestPath(u,clamp(v.x+RI(13)-6,1,G.W-2),clamp(v.y+RI(13)-6,1,G.H-2))}}}
+else if(u.role==="soldier"){
+ /* finish an ongoing flanking maneuver before re-thinking */
+ if(u.task==="flank"&&u.state==="move")return;
+ if(u.state==="move"&&u.task==="march")return;
+ let enemy=null,bd=14*14*T*T;{const nb=nearBuf(u.x,u.y,14*T);for(let i=0;i<nb.length;i++){const e=nb[i];if(!hostile(u,e))continue;const d=dist2(u.x,u.y,e.x,e.y);if(d<bd){bd=d;enemy=e}}}
+ if(enemy){
+ /* badly outnumbered lines fall back behind their walls */
+ if(u.form){let a=1,f=0;{const nb=nearBuf(u.x,u.y,12*T);for(let i=0;i<nb.length;i++){const e=nb[i];if(e._dead||e.mon)continue;if(hostile(u,e))f++;else if(e.k===u.k&&e.role==="soldier")a++}}
+ if(f>a*1.8&&u.hp<u.max*.5&&v){u.task="defend";u.engage=null;requestPath(u,v.x,v.y);return}}
+ u.task="engage";u.engage=enemy;
+ /* part of the formation swings wide to flank rather than charging frontally */
+ if(u.form&&R()<.45){const dx=enemy.x-u.x,dy=enemy.y-u.y,d=Math.hypot(dx,dy)||1,side=(u.id&1)?1:-1;
+ u.task="flank";u.path=null;u.engage=enemy;
+ requestPath(u,clamp(Math.round((enemy.x+(-dy/d)*side*24)/T),1,G.W-2),clamp(Math.round((enemy.y+(dx/d)*side*24)/T),1,G.H-2));return}
+ u.path=null;u.state="chase";return}
+ if(u.state!=="idle"&&u.task==="engage")return;const k=G.kingdoms[u.k];
+ /* territorial defense: converge on intruders inside the home radius */
+ if(k&&v){let intr=null,ibd=((v.radius+2)*T)**2;{const nb=nearBuf(u.x,u.y,(v.radius+2)*T);for(let i=0;i<nb.length;i++){const e=nb[i];if(!hostile(u,e))continue;const d=dist2(e.x,e.y,v.x*T+4,v.y*T+4);if(d<ibd){ibd=d;intr=e}}}
+ if(intr){u.task="engage";u.engage=intr;u.path=null;u.state="chase";return}}
+ if(k&&k.wars.size&&v.obj){u.task="march";requestPath(u,v.obj.x+RI(5)-2,v.obj.y+RI(5)-2);return}
+ if(u.state==="idle"){u.task="patrol";requestPath(u,clamp(v.x+RI(13)-6,1,G.W-2),clamp(v.y+RI(13)-6,1,G.H-2))}}}
 function monsterThink(u){if(u.mon==="dragon"){if(!u.objV||!getVillage(u.objV)||R()<.02){const v=pick(G.villages);u.objV=v?v.id:null}u.state="fly";return}
 if(u.state==="chase"&&u.engage&&!u.engage._dead)return;
 let prey=null,bd=30*30*T*T;nearUnits(u.x,u.y,30*T,e=>{if(e.mon)return;const d=dist2(u.x,u.y,e.x,e.y);if(d<bd){bd=d;prey=e}});
@@ -1408,6 +1759,8 @@ burst(u.x,u.y-6,kind==="food"?"leaf":kind==="wood"?"dust":"spark",2,12)}u.carry=
 else if(t==="build"){u.state="build";u.timer=.1}
 else if(t==="repair"){u.state="repair";u.timer=1.5}
 else if(t==="march"){u.state="assault";u.timer=6}
+else if(t==="flank"){u.state="chase";u.think=.1}
+else if(t==="defend"){u.state="idle";u.task=null;u.think=RR(.3,1)}
 else if(t==="road"){const v=getVillage(u.v);if(v)v.roadDone=true;u.task=null;u.state="idle"}
 else{u.task=null;u.state="idle";u.think=RR(.3,1.2)}}
 function moveUnits(dt){if(dt<=0)return;
@@ -1452,20 +1805,34 @@ if(v.stock.wood>=cost.w&&v.stock.stone>=(cost.s||0)&&v.stock.metal>=(cost.m||0))
 const hp=BUILD_HP[p.type]||50;const h={type:p.type,x:p.x,y:p.y,hp,max:hp,v:v.id,k:v.k};v.houses.push(h);registerHouse(v,h,true);burst(p.x*T+4,p.y*T+4,"gold",5,22);expandClaims(v)}
 v.project=null;u.state="idle";u.task=null}}
 else if(u.state==="repair"){u.timer-=dt;const h=u.ftarget;if(h)h.hp=Math.min(h.max,h.hp+20*dt);if(u.timer<=0){u.state="idle";u.task=null}}
-else if(u.state==="assault"){u.timer-=dt;if(u.timer<=0){u.state="idle";u.task=null}}
+else if(u.state==="assault"){u.timer-=dt;
+ /* siegecraft: soldiers under assault batter nearby hostile walls and structures */
+ if((G.tickN&3)===0&&u.k!=null&&!u.mon){const k=G.kingdoms[u.k];if(k&&k.wars.size){const tx=(u.x/T)|0,ty=(u.y/T)|0;
+outer2:for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){if(!inB(tx+dx,ty+dy))continue;const s=G.structs.get(idx(tx+dx,ty+dy));
+if(!s||s.type==="ore"||s.k===u.k||s.k<0||!k.wars.has(s.k))continue;
+s.hp-=3+unitEra(u)*.8;burst((tx+dx)*T+4,(ty+dy)*T+4,"dust",2,14);
+if(s.hp<=0){const sv=getVillage(s.v);if(sv)destroyHouse(sv,s)}break outer2}}}
+ if(u.timer<=0){u.state="idle";u.task=null}}
 else if(u.state==="idle"){u.think-=dt;if(u.think<=0){u.think=RR(.4,.9)*(G.skip?2.2:1);think(u)}}
 else if(u.state==="move"||u.state==="chase"||u.state==="fly"){u.think-=dt;if(u.think<=0){u.think=RR(.5,1);if(u.mon||u.role==="soldier"||u.role==="settler"||u.role==="king")think(u)}}}}
 
 /* 12 · VILLAGE / DIPLOMACY */
-const ERAS=["Tribal","Medieval","Industrial","Modern","Futuristic"],ERA_K=[0,60,200,520,1200],BASE_ERA_COUNT=ERAS.length;
+const ERAS=["Tribal","Ancient","Classical","Medieval","Industrial","Modern","Futuristic"],
+/* Knowledge AND dwell-time gates — realms must linger in each age before advancing. */
+ERA_K=[0,120,320,680,1300,2300,3600],ERA_T=[0,2,3,3,4,4,5],
+ERA_FLAVOR=["the first hearths are lit","mud-brick rises along the rivers","philosophers and legions stride abroad","stone crowns and high banners","smoke and steel remake the world","engines roar into a new age","the stars themselves are claimed"],
+BASE_ERA_COUNT=ERAS.length;
 function rebuildCustomEras(){ERAS.length=BASE_ERA_COUNT;ERA_K.length=BASE_ERA_COUNT;const valid=[];let last=ERA_K[ERA_K.length-1];for(const e of G.customEras){const knowledge=Math.floor(Number(e.knowledge)),name=plainText(e.name,32);if(name&&Number.isFinite(knowledge)&&knowledge>last){valid.push({name,knowledge});ERAS.push(name);ERA_K.push(knowledge);last=knowledge}}G.customEras=valid}
 function addCustomEra(name,knowledge){name=String(name||"").trim().slice(0,32);knowledge=Math.floor(Number(knowledge));if(!name||!Number.isFinite(knowledge)||knowledge<=ERA_K[ERA_K.length-1])throw new Error(`Era requires a name and a knowledge threshold above ${ERA_K[ERA_K.length-1]}.`);
 if(G.customEras.length>=8)throw new Error("This world already has eight custom eras.");pushUndo(`Before adding era ${name}`);const era={name,knowledge};G.customEras.push(era);rebuildCustomEras();G.codex.push({year:curYear(),title:`Era defined: ${name}`,text:`A new historical age begins at ${knowledge} knowledge.`});if(G.codex.length>100)G.codex.shift();log("info",`A new technology era is defined: ${esc(name)}.`);return Object.freeze({...era})}
 const BUILD_COST={house:{w:8,s:0,m:0},pier:{w:7,s:0,m:0},farm:{w:5,s:0,m:0},windmill:{w:14,s:6,m:0},ranch:{w:12,s:2,m:0},mine:{w:10,s:3,m:0},barracks:{w:12,s:6,m:0},shrine:{w:6,s:3,m:0},temple:{w:14,s:10,m:0},library:{w:12,s:8,m:0},factory:{w:16,s:12,m:8},airfield:{w:20,s:16,m:12},harbor:{w:14,s:10,m:2},
- university:{w:20,s:16,m:6},bank:{w:18,s:14,m:10},powerplant:{w:24,s:20,m:18},cathedral:{w:26,s:28,m:8},monument:{w:24,s:34,m:6},stadium:{w:28,s:22,m:18}};
-const BUILD_HP={house:50,pier:40,farm:50,windmill:70,ranch:60,mine:60,barracks:70,hall:120,shrine:40,temple:90,library:70,factory:90,airfield:100,ore:40,harbor:80,university:120,bank:100,powerplant:130,cathedral:150,monument:160,stadium:140};
-const BIG_STRUCTS=new Set(["windmill","ranch","hall","temple","factory","airfield","university","bank","powerplant","cathedral","monument","stadium"]);
-const GREAT_STRUCTS=new Set(["university","powerplant","cathedral","monument","stadium"]);
+ university:{w:20,s:16,m:6},bank:{w:18,s:14,m:10},powerplant:{w:24,s:20,m:18},cathedral:{w:26,s:28,m:8},monument:{w:24,s:34,m:6},stadium:{w:28,s:22,m:18},
+ ziggurat:{w:12,s:26,m:2},granary:{w:8,s:4,m:0},canal:{w:4,s:2,m:0},aqueduct:{w:14,s:12,m:0},workshop:{w:12,s:6,m:2},warcamp:{w:9,s:4,m:0},tradepost:{w:12,s:8,m:2},wall:{w:5,s:4,m:0}};
+const BUILD_HP={house:50,pier:40,farm:50,windmill:70,ranch:60,mine:60,barracks:70,hall:120,shrine:40,temple:90,library:70,factory:90,airfield:100,ore:40,harbor:80,university:120,bank:100,powerplant:130,cathedral:150,monument:160,stadium:140,
+ ziggurat:170,granary:60,canal:30,aqueduct:110,workshop:70,warcamp:60,tradepost:80,wall:90};
+const BIG_STRUCTS=new Set(["windmill","ranch","hall","temple","factory","airfield","university","bank","powerplant","cathedral","monument","stadium","aqueduct","workshop","warcamp","tradepost"]);
+const GREAT_STRUCTS=new Set(["university","powerplant","cathedral","monument","stadium","ziggurat"]);
+const STRUCT_LABELS={ziggurat:"Ziggurat — stepped temple mountain",granary:"Granary",canal:"Irrigation canal",wall:"City wall",aqueduct:"Aqueduct",workshop:"Artisan workshop",warcamp:"Military training camp",tradepost:"Trade post",hall:"City hall",harbor:"Harbor — trade port",pier:"Fishing pier",windmill:"Windmill",ranch:"Ranch",mine:"Mine",shrine:"Shrine",temple:"Temple",library:"Library",factory:"Factory",airfield:"Airfield",university:"University",bank:"Bank",powerplant:"Power plant",cathedral:"Cathedral",monument:"Monument",stadium:"Stadium",house:"House",farm:"Farm",barracks:"Barracks"};
 function structSize(type){return GREAT_STRUCTS.has(type)?3:BIG_STRUCTS.has(type)?2:1}
 const REL_A=["Aur","Sol","Lun","Vey","Thal","Nyx","Ely","Or","Ash","Vaer","Ith","Mor","Kael","Sera","Um","Dra"];
 const REL_B=["an","iel","on","ar","ith","us","ael","or","is","um","eth","ion"];
@@ -1488,6 +1855,8 @@ function paveVillage(v,r){const era=v.techEra|0;
   if(G.road[i]&&G.roadEra[i]===era)return;v.rq=v.rq||[];v.rqs=v.rqs||new Set();if(v.rqs.has(i)||v.rq.length>420)return;v.rqs.add(i);v.rq.push(i)};
  for(let d=-r;d<=r;d++){paint(v.x+d,v.y);paint(v.x,v.y+d)}
  if(r>=3){const q=r-1;for(let d=-q;d<=q;d++){paint(v.x+d,v.y-q);paint(v.x+d,v.y+q);paint(v.x-q,v.y+d);paint(v.x+q,v.y+d)}}
+ /* planned urban grid — Indus-style street blocks once towns organize */
+ if(era>=1||r>=4){for(let d=-r+2;d<=r-2;d+=3){if(d===0)continue;for(let q=-r;q<=r;q++){paint(v.x+d,v.y+q);paint(v.x+q,v.y+d)}}}
  const near=G.villages.filter(o=>o!==v).map(o=>({o,d:(o.x-v.x)**2+(o.y-v.y)**2})).sort((a,b)=>a.d-b.d).slice(0,2);
  for(const {o,d} of near){if(d>78*78)continue;
   if(o.k===v.k){for(let x=Math.min(v.x,o.x);x<=Math.max(v.x,o.x);x++)paint(x,v.y);for(let y=Math.min(v.y,o.y);y<=Math.max(v.y,o.y);y++)paint(o.x,y)}
@@ -1500,16 +1869,18 @@ if(v.rqSort!==q.length){q.sort((a,b)=>((a%G.W-v.x)**2+((a/G.W|0)-v.y)**2)-((b%G.
 const era=v.techEra|0;let n=1+(era>>1);while(n-->0&&q.length){if(R()<.3)continue;const i=q.shift();v.rqs.delete(i);if(!landish(G.tiles[i])||G.structs.has(i))continue;G.road[i]=1;G.roadEra[i]=era;dirtyS(i);if(!G.skip)burst((i%G.W)*T+4,((i/G.W)|0)*T+5,"dust",2,10)}}
 function birthTick(v,k,md,us){if(G.units.length>=S.cap-2)return;let ad=0,par=null;for(let i=0;i<us.length;i++){const u=us[i];if(!u.mon&&u.role!=="settler"&&u.age>=18&&u.age<=50){ad++;if(!par||R()<.3)par=u}}
 if(ad<2)return;let hs=0;for(const h of v.houses)if(h.type==="house")hs++;if(v.pop>=hs*5+9||v.stock.food<2)return;
-if(R()>=ad*.009*(1+md.growth)*(v.happy>45?1:.4)*(k.gov==="tribal"?1.25:1))return;
+if(R()>=ad*.009*(1+md.growth)*(v.happy>45?1:.4)*(k.gov==="tribal"?1.25:k.gov==="despotism"?1.08:1))return;
 for(let b=R()<.1?2:1;b>0;b--){const c=spawnUnit(k.sp,k,par.x+RR(-5,5),par.y+RR(-5,5),"gatherer",v.id);if(!c)return;c.age=0;c.hp=c.max*.6;c.parent=par.id;c.parentName=par.name;par.kids=(par.kids||0)+1;v.pop+=.8;k.births=(k.births||0)+1;v.births=(v.births||0)+1;burst(c.x,c.y-6,"gold",3,12)}
 if(!G.skip&&AU.gate("birth"+v.id,12000))log("birth","👶 A child is born in "+v.name+".")}
-function onEraAdvance(v){const e=v.techEra;
-log("birth",`⚒ ${v.name} enters the ${ERAS[e]} era!`);announce("crown","A NEW ERA DAWNS",`${v.name} enters the ${ERAS[e]} era`);AU.chime();
+function onEraAdvance(v){const e=v.techEra,k=G.kingdoms[v.k];
+log("birth",`⚒ ${v.name} crosses into the ${ERAS[e]} era — ${ERA_FLAVOR[e]}!`);announce("crown","A NEW ERA DAWNS",`${v.name} enters the ${ERAS[e]} era`);AU.chime();
+if(k&&k.alive)adoptInvention(k,e);
 for(const h of v.houses){const w=structSize(h.type);
 for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++)if(inB(h.x+dx,h.y+dy))dirtyS(idx(h.x+dx,h.y+dy))}
 paveVillage(v,2+e);
 burst(v.x*T+4,v.y*T+4,"gold",20,50);G.ctlDirty=true}
-function checkEra(v){let moved=false;while(v.techEra<ERAS.length-1&&v.knowledge>=ERA_K[v.techEra+1]){v.techEra++;moved=true}
+function checkEra(v){let moved=false;
+while(v.techEra<ERAS.length-1&&v.knowledge>=ERA_K[v.techEra+1]&&(G.time-(v.eraT||v.founded||0))/YEAR>=(ERA_T[Math.min(v.techEra+1,ERA_T.length-1)]||0)){v.techEra++;v.eraT=G.time;moved=true}
 if(moved)onEraAdvance(v)}
 function spawnCar(v){const roads=[];
 for(let dy=-v.radius;dy<=v.radius;dy++)for(let dx=-v.radius;dx<=v.radius;dx++){const x=v.x+dx,y=v.y+dy;if(inB(x,y)&&G.road[idx(x,y)])roads.push([x,y])}
@@ -1520,53 +1891,74 @@ function spawnJet(k,v){G.jets.push({x:v.x*T+4,y:v.y*T-24,ang:R()*TAU,spd:66+RR(0
 log("war",`✈ A fighter jet launches from ${v.name}.`);AU.whoosh()}
 function villageTick(v){const k=G.kingdoms[v.k];if(!k||!k.alive)return;
 const md=k.mods||civMods(k);
-const H=v.houses;let piers=0,wms=0,rans=0,mins=0,farms=0,facs=0,libs=0,temples=0,shrines=0,houses=0,barracksN=0,airfields=0,harbors=0,univs=0,banks=0,powers=0,cathedrals=0,monuments=0,stadiums=0,hall=null;
-for(let i=0;i<H.length;i++){const t2=H[i].type;if(t2==="farm")farms++;else if(t2==="pier")piers++;else if(t2==="windmill")wms++;else if(t2==="ranch")rans++;else if(t2==="mine")mins++;else if(t2==="factory")facs++;else if(t2==="library")libs++;else if(t2==="temple")temples++;else if(t2==="shrine")shrines++;else if(t2==="house")houses++;else if(t2==="barracks")barracksN++;else if(t2==="airfield")airfields++;else if(t2==="harbor")harbors++;else if(t2==="university")univs++;else if(t2==="bank")banks++;else if(t2==="powerplant")powers++;else if(t2==="cathedral")cathedrals++;else if(t2==="monument")monuments++;else if(t2==="stadium")stadiums++;else if(t2==="hall"&&!hall)hall=H[i]}
-const harvest=climateYield(v);
-v.stock.food=Math.max(0,v.stock.food+(farms*.2*(1+md.growth*.5)+wms*.9*(1+md.growth*.5)+rans*.5)*harvest+facs*.12-v.pop*.028);
-v.stock.wood=Math.min(240,v.stock.wood+facs*.16*(1+md.metal*.35));v.stock.stone=Math.min(160,v.stock.stone+facs*.12);v.stock.metal=Math.min(120,v.stock.metal+facs*.1*(1+md.metal));
+const H=v.houses;let piers=0,wms=0,rans=0,mins=0,farms=0,facs=0,libs=0,temples=0,shrines=0,houses=0,barracksN=0,airfields=0,harbors=0,univs=0,banks=0,powers=0,cathedrals=0,monuments=0,stadiums=0,hall=null,granaries=0,canals=0,aqueducts=0,workshops=0,warcamps=0,tradeposts=0,ziggurats=0,wallsN=0;
+for(let i=0;i<H.length;i++){const t2=H[i].type;if(t2==="farm")farms++;else if(t2==="pier")piers++;else if(t2==="windmill")wms++;else if(t2==="ranch")rans++;else if(t2==="mine")mins++;else if(t2==="factory")facs++;else if(t2==="library")libs++;else if(t2==="temple")temples++;else if(t2==="shrine")shrines++;else if(t2==="house")houses++;else if(t2==="barracks")barracksN++;else if(t2==="airfield")airfields++;else if(t2==="harbor")harbors++;else if(t2==="university")univs++;else if(t2==="bank")banks++;else if(t2==="powerplant")powers++;else if(t2==="cathedral")cathedrals++;else if(t2==="monument")monuments++;else if(t2==="stadium")stadiums++;else if(t2==="hall"&&!hall)hall=H[i];
+else if(t2==="granary")granaries++;else if(t2==="canal")canals++;else if(t2==="aqueduct")aqueducts++;else if(t2==="workshop")workshops++;else if(t2==="warcamp")warcamps++;else if(t2==="tradepost")tradeposts++;else if(t2==="ziggurat")ziggurats++;else if(t2==="wall")wallsN++}
+v.walls=wallsN;v.warcamps=warcamps;v.tp=tradeposts;
+const e=v.techEra|0,harvest=climateYield(v);
+v.stock.food=Math.max(0,v.stock.food+(farms*.2*(1+md.growth*.5)*(1+Math.min(.6,aqueducts*.3))+wms*.9*(1+md.growth*.5)+rans*.5)*harvest+canals*.18*harvest+granaries*.12+facs*.12-v.pop*.028);
+v.stock.wood=Math.min(240,v.stock.wood+facs*.16*(1+md.metal*.35));v.stock.stone=Math.min(160,v.stock.stone+facs*.12);v.stock.metal=Math.min(120,v.stock.metal+facs*.1*(1+md.metal)+workshops*.02);
 if(mins){const q=Math.min(mins,4);v.stock.stone=Math.min(160,v.stock.stone+q*.24);v.stock.metal=Math.min(120,v.stock.metal+q*.16*(1+md.metal*.5))}
 if(rans&&G.deer.length<260&&R()<.06){const rh=H.find(h=>h.type==="ranch"&&(h.herd||0)<4);if(rh){rh.herd=(rh.herd||0)+1;G.deer.push({type:"sheep",x:rh.x*T+8,y:rh.y*T+10,vx:0,vy:0,t:1,hp:10})}}
 v.coast=false;for(let dy=-4;dy<=4&&!v.coast;dy++)for(let dx=-4;dx<=4;dx++){if(inB(v.x+dx,v.y+dy)){const tt=G.tiles[idx(v.x+dx,v.y+dy)];if(tt===TT.WATER||tt===TT.DEEP){v.coast=true;break}}}
-v.wealth=Math.min(600,(v.wealth||0)+(mins*.03+rans*.02+wms*.02+facs*.06+farms*.015+(v.happy>70?.02:0)+harbors*.04+piers*.03+banks*.09)*(1+md.wealth+md.trade*.5));
+v.wealth=Math.min(600,(v.wealth||0)+(mins*.03+rans*.02+wms*.02+facs*.06+farms*.015+(v.happy>70?.02:0)+harbors*.04+piers*.03+banks*.09+workshops*.05+tradeposts*.08+ziggurats*.03)*(1+md.wealth+md.trade*.5));
 const cap=houses*4+6;
-if(v.stock.food>v.pop*1.5&&v.pop<cap)v.pop+=.14*(1+md.growth);if(v.stock.food<=0){v.pop=Math.max(2,v.pop-.06);v.happy-=1.2}
+if(v.stock.food>v.pop*1.5&&v.pop<cap)v.pop+=.14*(1+md.growth);
+/* granaries dampen famine */
+if(v.stock.food<=0){v.pop=Math.max(2,v.pop-(granaries>0?.035:.06));v.happy-=granaries>0?.9:1.2}
 v.deaths=Math.max(0,v.deaths-.15);if(v.blessT>0)v.blessT--;
-v.faith=clamp((temples*30+shrines*12+cathedrals*42+monuments*14)*(1+md.faith),0,100);
-const target=clamp(58+(v.stock.food>v.pop?8:-12)+(v.blessT>0?14:0)-(k.wars.size?11:0)-v.deaths*2+(H.length*4>=v.pop?4:-9)+v.faith*.12+(k.gov==="democracy"?6:k.gov==="empire"?-5:k.gov==="tribal"?-3:0)+md.happy*45+stadiums*4+cathedrals*2+monuments*3,4,100);
+v.faith=clamp((ziggurats*26+temples*30+shrines*12+cathedrals*42+monuments*14)*(1+md.faith),0,100);
+const target=clamp(58+(v.stock.food>v.pop?8:-12)+(v.blessT>0?14:0)-(k.wars.size?11:0)-v.deaths*2+(H.length*4>=v.pop?4:-9)+v.faith*.12+(k.gov==="democracy"?6:k.gov==="citystate"?3:k.gov==="empire"||k.gov==="despotism"?-5:k.gov==="tribal"?-3:0)+md.happy*45+stadiums*4+cathedrals*2+monuments*3+Math.min(6,aqueducts*2+wallsN*.4)-Math.min(3,warcamps),4,100);
 v.happy+=(target-v.happy)*.08;
 const us=G.vUnits.get(v.id)||[];birthTick(v,k,md,us);
 let sumAge=0,mages=0;for(let i=0;i<us.length;i++){const u=us[i];if(u.mon)continue;sumAge+=u.age||0;if(u.role==="mage")mages++}
 v.mages=mages;
-const kb=k.gov==="republic"||k.gov==="council"||k.gov==="democracy"?1.18:k.gov==="empire"?1.06:1;
-v.knowledge+=sumAge*.0035*(1+libs*.25+univs*.55)*kb*(1+Math.min(.5,(v.wealth||0)/400))*(1+md.knowledge)+univs*.035*(1+md.knowledge);
+const kb=k.gov==="republic"||k.gov==="council"||k.gov==="democracy"?1.18:k.gov==="citystate"?1.12:k.gov==="empire"?1.06:1;
+v.knowledge+=sumAge*.0035*(1+libs*.25+univs*.55+ziggurats*.15)*kb*(1+Math.min(.5,(v.wealth||0)/400))*(1+md.knowledge)+univs*.035*(1+md.knowledge)+ziggurats*.05+workshops*.04;
 if(v.religion==null&&k.religion!=null&&R()<.03+md.faith*.05)v.religion=k.religion;
 if(v.religion==null&&((G.time-v.founded)/YEAR>.8||v.techEra>=1)&&v.pop>=8&&R()<.03+md.faith*.05)foundReligion(v);
 if(us.length<Math.min(Math.floor(v.pop),26)&&G.units.length<S.cap&&R()<.5){const nu=spawnUnit(k.sp,k,v.x*T+RR(-10,10),v.y*T+RR(-10,10),"gatherer",v.id);if(nu)nu.faith=v.faith/100}
 villageRoleBalance(v,us.filter(u=>!(u.age<14)));if(!getKing(k))crownKing(k,v,true);
 checkEra(v);
-if(!v.project){const wantH=Math.min(24,Math.ceil(v.pop/4)+1),wantF=Math.min(4,1+Math.floor(v.pop/10)),
- wantLib=1+Math.floor(v.pop/19)+(v.techEra>=3?1:0),wantTemple=1+Math.floor(v.pop/17),wantFac=1+Math.floor(v.pop/16),
+if(!v.project){
+ const wantH=Math.min(24,Math.ceil(v.pop/4)+1),wantF=Math.min(4,1+Math.floor(v.pop/10)),
+ wantLib=1+Math.floor(v.pop/19)+(e>=5?1:0),wantTemple=1+Math.floor(v.pop/17),wantFac=1+Math.floor(v.pop/16),
  wantAir=1+Math.floor(v.pop/26),wantHarbor=1+Math.floor(v.pop/21),wantBank=1+Math.floor(v.pop/20),
- wantUniv=1+Math.floor(v.pop/24),wantPower=1+Math.floor(v.pop/20),wantCath=1+Math.floor(v.pop/28),wantStad=1+Math.floor(v.pop/30);
+ wantUniv=1+Math.floor(v.pop/24),wantPower=1+Math.floor(v.pop/20),wantCath=1+Math.floor(v.pop/28),wantStad=1+Math.floor(v.pop/30),
+ wantGran=Math.min(3,1+Math.floor(v.pop/14)),wantCnl=v.coast?Math.min(2,1+Math.floor(v.pop/16)):0,wantAq=1+Math.floor(v.pop/22),
+ wantWs=1+Math.floor(v.pop/18),wantWc=1+Math.floor(v.pop/15),wantTp=1+Math.floor(v.pop/16);
  let type=null;
- if(v.techEra>=3&&powers<wantPower&&facs>=2&&v.pop>=18&&v.stock.wood>=24&&v.stock.stone>=20&&v.stock.metal>=18)type="powerplant";
- else if(v.techEra>=3&&cathedrals<wantCath&&v.religion!=null&&v.pop>=22&&v.stock.wood>=26&&v.stock.stone>=28&&v.stock.metal>=8)type="cathedral";
- else if(v.techEra>=3&&stadiums<wantStad&&v.pop>=24&&v.stock.wood>=28&&v.stock.stone>=22&&v.stock.metal>=18)type="stadium";
- else if(v.techEra>=3&&!monuments&&v.pop>=18&&v.stock.wood>=24&&v.stock.stone>=34&&v.stock.metal>=6)type="monument";
- else if(v.techEra>=2&&univs<wantUniv&&v.pop>=16&&v.stock.wood>=20&&v.stock.stone>=16&&v.stock.metal>=6)type="university";
- else if(v.techEra>=2&&banks<wantBank&&v.wealth>=40&&v.pop>=14&&v.stock.wood>=18&&v.stock.stone>=14&&v.stock.metal>=10)type="bank";
- else if(v.techEra>=2&&facs<wantFac&&v.pop>=14&&v.stock.wood>=16&&v.stock.stone>=12&&v.stock.metal>=8)type="factory";
- else if(v.techEra>=1&&temples<wantTemple&&v.religion!=null&&v.pop>=10&&v.stock.wood>=14&&v.stock.stone>=10)type="temple";
- else if(v.techEra>=1&&v.coast&&harbors<wantHarbor&&v.pop>=8&&v.stock.wood>=14&&v.stock.stone>=8)type="harbor";
- else if(v.techEra>=2&&libs<wantLib&&v.pop>=12&&v.stock.wood>=12&&v.stock.stone>=8)type="library";
- else if(v.techEra>=3&&airfields<wantAir&&v.pop>=16&&v.stock.wood>=20&&v.stock.stone>=16&&v.stock.metal>=12)type="airfield";
+ if(e>=5&&powers<wantPower&&facs>=2&&v.pop>=18&&v.stock.wood>=24&&v.stock.stone>=20&&v.stock.metal>=18)type="powerplant";
+ else if(e>=5&&cathedrals<wantCath&&v.religion!=null&&v.pop>=22&&v.stock.wood>=26&&v.stock.stone>=28&&v.stock.metal>=8)type="cathedral";
+ else if(e>=5&&stadiums<wantStad&&v.pop>=24&&v.stock.wood>=28&&v.stock.stone>=22&&v.stock.metal>=18)type="stadium";
+ else if(e>=5&&airfields<wantAir&&v.pop>=16&&v.stock.wood>=20&&v.stock.stone>=16&&v.stock.metal>=12)type="airfield";
+ else if(e>=3&&!monuments&&v.pop>=18&&v.stock.wood>=24&&v.stock.stone>=34&&v.stock.metal>=6)type="monument";
+ else if(e>=4&&banks<wantBank&&v.wealth>=40&&v.pop>=14&&v.stock.wood>=18&&v.stock.stone>=14&&v.stock.metal>=10)type="bank";
+ else if(e>=4&&facs<wantFac&&v.pop>=14&&v.stock.wood>=16&&v.stock.stone>=12&&v.stock.metal>=8)type="factory";
+ else if(e>=3&&univs<wantUniv&&v.pop>=16&&v.stock.wood>=20&&v.stock.stone>=16&&v.stock.metal>=6)type="university";
+ else if(e>=2&&libs<wantLib&&v.pop>=12&&v.stock.wood>=12&&v.stock.stone>=8)type="library";
+ else if(e>=2&&aqueducts<wantAq&&v.pop>=10&&v.stock.wood>=14&&v.stock.stone>=12)type="aqueduct";
+ else if(e>=2&&workshops<wantWs&&v.pop>=12&&v.stock.wood>=12&&v.stock.stone>=6)type="workshop";
+ else if(e>=2&&tradeposts<wantTp&&v.pop>=12&&v.stock.wood>=12&&v.stock.stone>=8)type="tradepost";
+ else if(e>=2&&temples<wantTemple&&v.religion!=null&&v.pop>=10&&v.stock.wood>=14&&v.stock.stone>=10)type="temple";
+ else if(e>=1&&ziggurats<1&&v.religion!=null&&v.pop>=10&&v.stock.stone>=26&&v.stock.metal>=2)type="ziggurat";
+ else if(e>=1&&granaries<wantGran&&v.pop>=6&&v.stock.wood>=8&&v.stock.stone>=4)type="granary";
+ else if(e>=1&&canals<wantCnl&&v.pop>=7&&v.stock.wood>=4&&v.stock.stone>=2)type="canal";
+ else if(e>=1&&v.coast&&harbors<wantHarbor&&v.pop>=8&&v.stock.wood>=14&&v.stock.stone>=8)type="harbor";
  else if(!shrines&&v.religion!=null&&v.stock.wood>=6&&v.stock.stone>=3)type="shrine";
- else if(v.techEra>=1&&wms<1+Math.floor(v.pop/22)&&v.pop>=7&&houses>=2&&v.stock.wood>=14&&v.stock.stone>=6)type="windmill";else if(v.coast&&!piers&&!harbors&&v.pop>=6&&houses>=2&&v.stock.wood>=7)type="pier";else if(rans<1+Math.floor(v.pop/24)&&v.pop>=9&&houses>=Math.min(wantH,4)&&v.stock.wood>=12&&v.stock.stone>=2)type="ranch";else if(mins<Math.min(3,1+Math.floor(v.pop/16))&&v.pop>=8&&houses>=Math.min(wantH,3)&&v.stock.wood>=10&&v.stock.stone>=3&&!(v.nmT&&G.time-v.nmT<40))type="mine";else if(houses<wantH&&v.stock.wood>=8)type="house";
+ else if(e>=1&&warcamps<wantWc&&(k.wars.size>0||v.pop>=12)&&v.stock.wood>=9&&v.stock.stone>=4)type="warcamp";
+ else if(e>=1&&wms<1+Math.floor(v.pop/22)&&v.pop>=7&&houses>=2&&v.stock.wood>=14&&v.stock.stone>=6)type="windmill";
+ else if(v.coast&&!piers&&!harbors&&v.pop>=6&&houses>=2&&v.stock.wood>=7)type="pier";
+ else if(rans<1+Math.floor(v.pop/24)&&v.pop>=9&&houses>=Math.min(wantH,4)&&v.stock.wood>=12&&v.stock.stone>=2)type="ranch";
+ else if(mins<Math.min(3,1+Math.floor(v.pop/16))&&v.pop>=8&&houses>=Math.min(wantH,3)&&v.stock.wood>=10&&v.stock.stone>=3&&!(v.nmT&&G.time-v.nmT<40))type="mine";
+ else if(e>=1&&wallsN<8&&houses>=3&&v.stock.wood>=5&&v.stock.stone>=4)type="wall";
+ else if(houses<wantH&&v.stock.wood>=8)type="house";
  else if(farms<wantF&&v.stock.wood>=5)type="farm";
- else if((k.wars.size||v.pop>14)&&barracksN<1+Math.floor(v.pop/24)&&v.stock.wood>=12&&v.stock.stone>=6)type="barracks";
+ else if(e>=3&&(k.wars.size||v.pop>14)&&barracksN<1+Math.floor(v.pop/24)&&v.stock.wood>=12&&v.stock.stone>=6)type="barracks";
  if(type){let site=null;
- if(type==="harbor"||type==="pier")site=harborSpot(v);else if(type==="mine")site=mineSpot(v);else{const size=structSize(type);site=buildSpot(v,2,size)}
+ if(type==="harbor"||type==="pier")site=harborSpot(v);else if(type==="mine")site=mineSpot(v);
+ else if(type==="canal")site=canalSpot(v);else if(type==="aqueduct")site=aqueductSpot(v);else if(type==="wall")site=wallSpot(v);
+ else{const size=structSize(type);site=buildSpot(v,2,size)}
  if(!site&&type!=="house"&&v.stock.wood>=8&&houses<wantH+2){type="house";site=buildSpot(v,2,1)}
  if(!site&&type!=="farm"&&v.stock.wood>=5&&farms<wantF+2){type="farm";site=buildSpot(v,2,1)}
  if(site){const z=structSize(type);v.project={type,x:site.x,y:site.y,progress:0,need:z===1?9:z===2?22:40,speed:1+md.build}}}}
@@ -1575,7 +1967,7 @@ layRoads(v);if(G.time%9<2)paveVillage(v,Math.min(v.radius,3+v.techEra+Math.floor
 if(k.wars.size){if(G.time-v.objT>6||!v.obj){v.objT=G.time;let best=null,bd=1e9;for(const ev of G.villages){if(!k.wars.has(ev.k))continue;const d=(ev.x-v.x)**2+(ev.y-v.y)**2;if(d<bd){bd=d;best=ev}}v.obj=best}}else v.obj=null;
 let attackers=0,defenders=0,atkK=null;
 nearUnits(v.x*T+4,v.y*T+4,v.radius*T,e=>{if(e.v===v.id&&e.role==="soldier")defenders++;else if(e.role==="soldier"&&e.k!=null&&k.wars.has(e.k)){attackers++;atkK=e.k}});
-if(attackers>=2&&defenders===0&&hall&&hall.hp<hall.max*.55&&atkK!=null)capture(v,G.kingdoms[atkK]);
+if(attackers>=2&&defenders===0&&hall&&hall.hp<hall.max*.55&&atkK!=null&&(v.walls||0)<3)capture(v,G.kingdoms[atkK]);
 if(v.happy<22&&v.pop>10&&v.faith<70&&R()<.06){const nk=createKingdom(k.sp,hexHsl(SPECIES[k.sp].color,RR(25,55)*(R()<.5?-1:1)));let fname="Free "+v.name;if(G.kingdoms.some(o=>o!==nk&&o.name===fname)){let n=2;while(G.kingdoms.some(o=>o!==nk&&o.name===fname+" "+roman(n)))n++;fname+=" "+roman(n)}nk.name=fname;
 clearClaims(v);v.k=nk.id;v.happy=55;for(const h of v.houses)h.k=nk.id;for(const u of G.units)if(u.v===v.id)u.k=nk.id;
 for(const h of v.houses){const w=structSize(h.type);for(let dy=0;dy<w;dy++)for(let dx=0;dx<w;dx++)dirtyS(idx(h.x+dx,h.y+dy))}
@@ -1585,16 +1977,16 @@ if(R()<.6)declareWar(nk,k,"rebellion");if(!G.villages.some(o=>o.k===k.id))kingdo
 if(v.pop>=15&&G.time-v.lastExp>35/(1+md.expand*.9)&&G.villages.filter(o=>o.k===k.id).length<3+Math.round(md.expand*4+md.growth*2)&&G.units.length<S.cap-6){v.lastExp=G.time;
 const ang=R()*TAU,d=RR(20,32),site=findSite(clamp(Math.round(v.x+Math.cos(ang)*d),2,G.W-3),clamp(Math.round(v.y+Math.sin(ang)*d),2,G.H-3));
 if(site){const gid=G.nextId++;G.groups[gid]={site};for(let i=0;i<3;i++){const u=spawnUnit(k.sp,k,v.x*T+RR(-8,8),v.y*T+RR(-8,8),"settler",null);if(u)u.group=gid}log("info",`${v.name} sends settlers to distant lands.`)}}
-if(v.techEra>=1&&temples>0&&v.mages<1+(v.techEra>=2?1:0)&&R()<.02){
+if(e>=1&&(temples>0||ziggurats>0)&&v.mages<1+(e>=3?1:0)+(e>=5?1:0)&&R()<.02){
 const cand=us.filter(u=>!u.mon&&u.role!=="king"&&u.role!=="mage"&&(u.age||0)>=24);
 if(cand.length){const m=cand[RI(cand.length)];m.role="mage";m.task=null;m.path=null;m.state="idle";m.mcd=0;v.mages++;
 log("birth",`✨ ${m.name} awakens as a Mage of ${v.name}.`);announce("info","A MAGE AWAKENS",`${m.name} masters the arcane in ${v.name}`);AU.chime();burst(m.x,m.y-8,"curse",12,34)}}
-if(v.techEra>=3&&G.cars.length<48&&R()<.035)spawnCar(v);
-if(v.techEra>=3&&k.wars.size&&(airfields||v===capital(k))&&G.jets.filter(j=>j.k===k.id).length<2&&R()<.02)spawnJet(k,v);
+if(e>=5&&G.cars.length<48&&R()<.035)spawnCar(v);
+if(e>=5&&k.wars.size&&(airfields||v===capital(k))&&G.jets.filter(j=>j.k===k.id).length<2&&R()<.02)spawnJet(k,v);
 if(v.techEra>=1&&harbors&&G.fish.length&&G.ships.filter(s=>s.kind==="fish"&&s.v===v.id).length<2&&R()<.06)spawnFisher(v,k);
 if(v.techEra>=1&&harbors&&G.ships.filter(s=>s.kind==="trade").length<8&&R()<(k.gov==="republic"?.04:.02))spawnTradeShip(v,k);
-if(v.techEra>=1&&G.trades.filter(t2=>t2.mode==="land").length<6&&R()<(k.gov==="republic"?.05:.02))spawnCaravan(v,k);
-if(v.techEra>=3&&(airfields||v===capital(k))&&G.trades.filter(t2=>t2.mode==="air").length<3&&R()<.02)spawnAirTrade(v,k);
+if(e>=1&&G.trades.filter(t2=>t2.mode==="land").length<6&&R()<Math.min(.1,((k.gov==="republic"?.05:.025)+(tradeposts||0)*.025)))spawnCaravan(v,k);
+if(e>=5&&(airfields||v===capital(k))&&G.trades.filter(t2=>t2.mode==="air").length<3&&R()<.02)spawnAirTrade(v,k);
 if(v.techEra>=1&&harbors&&v.pop>=18&&G.units.length<S.cap-8&&G.ships.filter(s=>s.kind==="transport").length<2&&R()<.012)spawnColonistShip(v,k);
 if(v.techEra>=1&&harbors&&k.wars.size&&G.ships.filter(s=>s.kind==="raid").length<2&&R()<.015)spawnRaidShip(v,k);
 if(v.coast&&v.pop>=10&&G.units.length<S.cap-8&&!(v.seaT>G.time-80)&&G.ships.filter(s=>s.kind==="raft"||s.kind==="transport").length<5&&R()<.035){v.seaT=G.time;if(v.techEra>=1&&harbors)spawnColonistShip(v,k,true);else spawnRaft(v,k)}
@@ -1702,21 +2094,24 @@ const tj=idx(clamp((txx/T)|0,0,G.W-1),clamp((tyy/T)|0,0,G.H-1)),s=G.structs.get(
 if(s&&s.type!=="ore"&&s.k!==j.k){s.hp-=10;if(s.hp<=0){const v=getVillage(s.v);if(v)destroyHouse(v,s)}}}}}
 
 /* 12c · GOVERNMENT, SHIPS, TRADE & SEA TRAVEL */
-const GOVS=[["tribal","Tribal Band","Chieftain","#c9a86a"],["kingdom","Monarchy","King","#f2c14e"],["theocracy","Holy State","High Priest","#ffd76a"],["empire","Empire","Emperor","#ff8c42"],["council","Council State","Chancellor","#b78bff"],["republic","Merchant Republic","Consul","#59d8ff"],["democracy","Republic","President","#5ee08a"]];
-const GOV_PEACE={democracy:.55,republic:.35,council:.15,kingdom:0,theocracy:-.15,empire:-.45,tribal:-.2};
+const GOVS=[["tribal","Tribal Band","Chieftain","#c9a86a"],["citystate","City-State","Ensi","#8fd0c0"],["despotism","Despotism","Despot","#d06a3a"],["kingdom","Monarchy","King","#f2c14e"],["theocracy","Holy State","High Priest","#ffd76a"],["feudal","Feudal Kingdom","High King","#e0a83c"],["empire","Empire","Emperor","#ff8c42"],["council","Council State","Chancellor","#b78bff"],["republic","Merchant Republic","Consul","#59d8ff"],["democracy","Republic","President","#5ee08a"]];
+const GOV_PEACE={democracy:.55,republic:.35,council:.15,citystate:.1,kingdom:0,feudal:-.1,theocracy:-.15,despotism:-.3,empire:-.45,tribal:-.2};
 function govInfo(k){return GOVS.find(g=>g[0]===(k&&k.gov||"tribal"))||GOVS[0]}
 function govTitle(k){return govInfo(k)[2]}
 function pickGov(k){const vs=G.villages.filter(v=>v.k===k.id);if(!vs.length)return k.gov||"tribal";
-let pop=0,wealth=0,happy=0,faith=0,temples=0,libs=0;
+let pop=0,wealth=0,happy=0,faith=0,temples=0,libs=0,zigs=0;
 for(const v of vs){pop+=v.pop;wealth+=v.wealth||0;happy+=v.happy;faith+=v.faith||0;
-for(const h of v.houses){if(h.type==="temple")temples++;else if(h.type==="library")libs++}}
+for(const h of v.houses){if(h.type==="temple")temples++;else if(h.type==="library")libs++;else if(h.type==="ziggurat")zigs++}}
 pop/=vs.length;happy/=vs.length;faith/=vs.length;const e=k.techEra|0,rel=k.religion!=null,md=k.mods||civMods(k),kg=getKing(k),pref=kg&&ideaOf(kg)?ideaOf(kg).gov:null;
-if(e>=3&&happy>=55&&(k.knowledge||0)>=380&&(md.diplo>.05||pref==="democracy"||!rel||faith<55))return"democracy";
-if(e>=2&&wealth>=70&&happy>=48&&libs>=1&&(md.trade>.05||md.wealth>.1||pref==="republic"))return"republic";
-if(e>=2&&libs>=1&&pop>=24&&(md.knowledge>.05||pref==="council"))return"council";
-if(rel&&temples>=1&&(faith>=48||md.faith>.12||pref==="theocracy"))return"theocracy";
-if(e>=1&&(vs.length>=3||md.war>.12||pref==="empire")&&(k.wars.size>0||k.cas>15||md.war>.2))return"empire";
-if(e>=1)return"kingdom";
+if(e>=5&&happy>=55&&(k.knowledge||0)>=1600&&(md.diplo>.05||pref==="democracy"||!rel||faith<55))return"democracy";
+if(e>=4&&wealth>=70&&happy>=48&&libs>=1&&(md.trade>.05||md.wealth>.1||pref==="republic"))return"republic";
+if(e>=3&&libs>=2&&pop>=24&&(k.knowledge||0)>=600&&(md.knowledge>.05||pref==="council"))return"council";
+if(rel&&(temples+zigs)>=1&&(faith>=48||md.faith>.12||pref==="theocracy"))return"theocracy";
+if(e>=3&&(vs.length>=3||md.war>.12||pref==="empire")&&(k.wars.size>0||k.cas>15||md.war>.2))return"empire";
+if(e>=3&&vs.length>=2)return"feudal";
+if(e>=2&&(vs.length>=2||pop>=18))return"kingdom";
+/* early history: small mercantile realms stay city-states; large or warlike ones fall under strongmen */
+if(e>=1){if(vs.length<=2&&(wealth>=25||md.trade>.05||pop<14))return"citystate";return"despotism"}
 return"tribal"}
 function updateGov(k){const g=pickGov(k);if(g===k.gov)return;if(G.time-(k.govT||0)<25)return;
 k.gov=g;k.govT=G.time;log("birth",`⚖ ${k.name} becomes a ${govInfo(k)[1]} — ${govTitle(k)} now leads.`);announce("crown","A NEW GOVERNMENT",`${k.name} is now a ${govInfo(k)[1]}`);AU.chime();G.ctlDirty=true}
@@ -1773,7 +2168,7 @@ if(!best)return;const p=findPath(v.x,v.y,best.x,best.y,900);if(!p||p.length<4)re
 G.trades.push({mode:"land",k:k.id,va:v.id,vb:best.id,x:v.x*T+4,y:v.y*T+4,ang:0,spd:12,path:p,pi:0,state:"go",dir:0,t:R()*9,wait:RR(.4,1.5),face:1});
 if(R()<.3)log("ally",`🐫 ${v.name} sends a trade caravan to ${best.name}.`)}
 function spawnAirTrade(v,k){let best=null,bd=1e9;
-for(const o of G.villages){if(o===v||o.techEra<3)continue;const ok2=G.kingdoms[o.k];
+for(const o of G.villages){if(o===v||o.techEra<5)continue;const ok2=G.kingdoms[o.k];
 if(!ok2||!ok2.alive)continue;if(o.k!==v.k&&(k.wars.has(o.k)||getRel(k,ok2)<-10))continue;
 const d=(o.x-v.x)**2+(o.y-v.y)**2;if(d<bd&&d>30*30){bd=d;best=o}}
 if(!best)return;
@@ -1851,12 +2246,12 @@ if(raft){for(let q=0;q<5;q++)F(-8,-1.6+q*1.15,16,1.05,q%2?"#8a6a3c":"#9a7846");F
 if(kind==="raft"||kind==="trade"){F(0,-10,.9,8.6,"#4a341c");ctx.fillStyle="#eadfc4";ctx.beginPath();ctx.moveTo(.9,-9.6);ctx.lineTo(7,-6.8);ctx.lineTo(.9,-3);ctx.closePath();ctx.fill();ctx.fillStyle=kc;ctx.beginPath();ctx.moveTo(.9,-7.8);ctx.lineTo(4.6,-6.6);ctx.lineTo(.9,-5.6);ctx.closePath();ctx.fill();
 if(kind==="raft"){for(let q=0;q<Math.min(4,s.load||2);q++)person(-7+q*3.2,-1.6,q%2?kc:shade(kc,.8))}else{F(-7,-4.4,3.4,2.8,"#c9a25a");F(-3.4,-5.6,3,4,"#b8924a");F(-7,-4.4,3.4,.6,"#d8b36a");F(2,-3.8,3.2,2.2,"#d8c9a0");F(5.4,-3.2,2.4,1.6,"#7a5a3a");F(4.2,-3.8,1,1.2,"#c2573a");person(-8,-1.6,kc)}}
 else{person(-3,-1.6,kc);ctx.strokeStyle="#d9d2b8";ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(-1.5,-3.6);ctx.lineTo(7,-8);ctx.stroke();ctx.strokeStyle="rgba(220,235,245,.7)";ctx.beginPath();ctx.moveTo(7,-8);ctx.lineTo(7,-3);ctx.stroke();F(3,-3.2,3,1.8,"#c9a25a")}}
-else{const L=kind==="raid"?13:kind==="fish"?9:12;ctx.fillStyle=kind==="raid"?"#4a3420":kind==="trade"&&era>=3?"#59606e":kind==="fish"?"#6b4a28":"#5d4426";
+else{const L=kind==="raid"?13:kind==="fish"?9:12;ctx.fillStyle=kind==="raid"?"#4a3420":kind==="trade"&&era>=5?"#59606e":kind==="fish"?"#6b4a28":"#5d4426";
 ctx.beginPath();ctx.moveTo(-L,-2.6);ctx.lineTo(L,kind==="raid"?-4.4:-3.2);ctx.quadraticCurveTo(L-3,3.9,0,3.9);ctx.quadraticCurveTo(-L+3,3.9,-L,-2.6);ctx.closePath();ctx.fill();F(-L+1,-2.6,2*L-2,.9,"#8a6a3c");F(-L+3,.7,2*L-6,.7,"rgba(0,0,0,.2)");
 if(kind==="fish"){person(-1,-2.6,kc);ctx.strokeStyle="#d9d2b8";ctx.lineWidth=.6;ctx.beginPath();ctx.moveTo(.5,-4.8);ctx.lineTo(8.5,-9);ctx.stroke();F(-7,-4.6,3,2,"#c9a25a");F(-L,-6.5,.8,4,"#3d2c16");F(-L+.8,-6.5,2.6,1.6,kc)}
 else if(kind==="trade"){F(-.5,-15,1,12.4,"#3d2c16");F(-6.6,-14.6,13.2,.9,"#3d2c16");F(-6,-13.8,12,9,"#efe6cc");F(-6,-10.2,12,2.2,kc);F(2,-13.8,4,9,"rgba(0,0,0,.08)");
 ctx.fillStyle=kc;ctx.beginPath();ctx.moveTo(.5,-15);ctx.lineTo(.5,-17.6);ctx.lineTo(5,-16.3);ctx.closePath();ctx.fill();F(6,-5.3,3.4,2.7,"#c9a25a");F(7,-7.6,2.1,2.3,"#b8924a");F(-10,-5,2.8,2.4,"#c9a25a");
-if(era>=2){F(-9.5,-9,3,6.4,"#3a3f4b");F(-9.5,-9,3,1.1,"#c23b4a");if(R()<.025)spawnP(s.x-dir*10*big,s.y-12,RR(-3,3),RR(-7,-3),RR(.8,1.4),2.4,"smoke",{a:.5})}}
+if(era>=4){F(-9.5,-9,3,6.4,"#3a3f4b");F(-9.5,-9,3,1.1,"#c23b4a");if(R()<.025)spawnP(s.x-dir*10*big,s.y-12,RR(-3,3),RR(-7,-3),RR(.8,1.4),2.4,"smoke",{a:.5})}}
 else if(kind==="transport"){F(-5.5,-14,1,11.4,"#3d2c16");F(3.5,-12,1,9.4,"#3d2c16");F(-9.4,-13.4,8.8,6.6,"#efe6cc");F(-9.4,-10.4,8.8,1.5,kc);F(.2,-11.4,7.6,5.6,"#efe6cc");F(.2,-8.8,7.6,1.3,kc);
 for(let q=0;q<Math.min(5,s.load||3);q++)person(-8+q*3.4,-2.6,q%2?shade(kc,1.2):"#d8d2c0");ctx.fillStyle=kc;ctx.beginPath();ctx.moveTo(-5,-14);ctx.lineTo(-5,-16.6);ctx.lineTo(-.4,-15.3);ctx.closePath();ctx.fill()}
 else{F(-.5,-12.6,1,10,"#3d2c16");F(-5,-12,10,6.6,"#efe6cc");for(let q=0;q<5;q++)F(-5+q*2,-12,1,6.6,q%2?"#c23b4a":kc);F(L-1,-8.6,1.6,5.2,"#4a3420");F(L,-9.6,2.6,1.7,"#4a3420");F(L+1.6,-8.5,1,.8,"#c23b4a");F(-L-1,-6.4,1.4,3.6,"#4a3420");
@@ -1904,14 +2299,19 @@ nearUnits(x*T+4,y*T+4,7,e=>{e.hp-=4;if(e.hp<=0)killUnit(e,null,"fire")});
 for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!inB(nx,ny))continue;const j=idx(nx,ny),p=flamm(G.tiles[j]);
 if(p){const wind=1+(dx*G.wind.x+dy*G.wind.y)*.8;if(R()<p*.16*wind)add.push(j)}}}
 for(const j of add)ignite(j)}
-function lavaTick(){const add=[];
-for(const[i,life]of G.lava){const nl=life-.5;if(nl<=0){G.lava.delete(i);setTile(i%G.W,(i/G.W)|0,TT.STONE);continue}
-G.lava.set(i,nl);const x=i%G.W,y=(i/G.W)|0;
-for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!inB(nx,ny))continue;const t=G.tiles[idx(nx,ny)];
+function coolLavaTile(i){const x=i%G.W,y=(i/G.W)|0;setTile(x,y,TT.STONE);
+if(R()<LAVA_ORE_CHANCE&&G.ores.length<220&&!G.structs.has(i)){const ore={x,y,amt:20+RI(20),sub:R()<.12?"gold":"iron"};G.ores.push(ore);G.structs.set(i,{type:"ore",x,y,k:-1,ore});dirtyS(i)}}
+function lavaTick(){const add=[],queued=new Set(),reserved=new Map(),coolStart=LAVA_FLOW_DAYS*DAY,coolSpan=LAVA_COOL_DAYS*DAY;
+for(const[i,flowId]of G.lava){let flow=G.lavaFlows.get(flowId);if(!flow){flow={startedAt:G.time,remaining:0};G.lavaFlows.set(flowId,flow)}
+const age=Math.max(0,G.time-flow.startedAt),cooling=age>=coolStart,coolOffset=((Math.imul(i+1,2654435761)>>>0)/4294967296)*coolSpan;
+if(cooling&&age>=coolStart+coolOffset){coolLavaTile(i);continue}
+const x=i%G.W,y=(i/G.W)|0;
+if(!cooling&&flow.remaining>(reserved.get(flowId)||0))for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(!inB(nx,ny))continue;const j=idx(nx,ny),t=G.tiles[j];
 if(t===TT.WATER||t===TT.DEEP){if(R()<.3){setTile(nx,ny,TT.STONE);burst(nx*T+4,ny*T+4,"smoke",4,26)}}
-else if(t!==TT.LAVA&&t!==TT.MOUNT&&t!==TT.SNOW&&R()<.14)add.push([nx,ny])}
-nearUnits(x*T+4,y*T+4,8,e=>{if(e.mon!=="dragon"){e.hp-=40;if(e.hp<=0)killUnit(e,null,"fire")}})}
-for(const[x,y]of add)setTile(x,y,TT.LAVA)}
+else if(t!==TT.LAVA&&t!==TT.MOUNT&&t!==TT.SNOW&&!queued.has(j)&&flow.remaining>(reserved.get(flowId)||0)&&R()<.14){queued.add(j);add.push([j,flowId]);reserved.set(flowId,(reserved.get(flowId)||0)+1)}}
+nearUnits(x*T+4,y*T+4,8,e=>{if(e.mon!=="dragon"){const damage=cooling?40*Math.max(0,1-(age-coolStart)/coolSpan*.7):40;e.hp-=damage;if(e.hp<=0)killUnit(e,null,"fire")}})}
+for(const[i,flowId]of add){const flow=G.lavaFlows.get(flowId);if(!flow||flow.remaining<=0||G.lava.has(i))continue;flow.remaining--;setTile(i%G.W,(i/G.W)|0,TT.LAVA,flowId)}
+const active=new Set(G.lava.values());for(const id of G.lavaFlows.keys())if(!active.has(id))G.lavaFlows.delete(id)}
 function climateTick(){const p=G.planet,year=curYear();if(!p||year<=p.lastYear)return;p.lastYear=year;
 const forest=worldForestCover(),forestLoss=p.forestBase-forest,N=G.tiles.length;let industry=0;
 for(const v of G.villages)for(const h of v.houses)if(h.type==="factory")industry++;else if(h.type==="powerplant")industry+=2;
@@ -2040,9 +2440,10 @@ const tx=(wx/T)|0,ty=(wy/T)|0;if(inB(tx,ty)){const i=idx(tx,ty);if(R()<.55)ignit
 nearUnits(wx,wy,9,e=>{if(R()<.85){e.hp-=60;burst(e.x,e.y,"spark",4,30);if(e.hp<=0)killUnit(e,null,"bolt")}});
 const s=G.structs.get(i);if(s&&s.type!=="ore"){s.hp-=30;if(s.hp<=0){const v=getVillage(s.v);if(v)destroyHouse(v,s)}}}
 AU.thunder();addShake(2.5)}
-function volcano(wx,wy){const tx=(wx/T)|0,ty=(wy/T)|0;
+function volcano(wx,wy){const tx=(wx/T)|0,ty=(wy/T)|0,lavaTiles=[];
 for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const d=Math.sqrt(dx*dx+dy*dy);if(d>4.2)continue;const x=tx+dx,y=ty+dy;if(!inB(x,y))continue;
-if(d<1.3){setTile(x,y,TT.LAVA);G.lava.set(idx(x,y),RR(18,26))}else if(d<2.3)setTile(x,y,TT.MOUNT);else setTile(x,y,TT.STONE)}
+if(d<1.3)lavaTiles.push(idx(x,y));else if(d<2.3)setTile(x,y,TT.MOUNT);else setTile(x,y,TT.STONE)}
+startLavaFlow(lavaTiles);
 burst(wx,wy,"fire",24,70);burst(wx,wy,"dark",16,50);burst(wx,wy,"ember",20,90);addShake(9);AU.rumble();log("nuke","A volcano tears open the earth!")}
 function launchNuke(wx,wy,wid){const w=NUKES[wid];G.effects.push({type:"missile",x:wx+RR(-50,50),y:wy-540,sx:wx+RR(-50,50),tx:wx,ty:wy,t:0,dur:.85,wid});AU.whistle();toast("radiation",`${w.label} warhead inbound…`,"var(--red)")}
 function detonate(wx,wy,wid){const w=NUKES[wid],Rr=w.r,neutron=wid==="nuke_n",yi=wid==="nuke_a"?2:wid==="nuke_s"?1:0;
@@ -2119,16 +2520,17 @@ for(const b of[...G.bolts]){b.t+=dt;if(b.t>=b.dur)G.bolts.splice(G.bolts.indexOf
 function addShake(a){if(S.shake)G.shake=Math.min(38,G.shake+a)}
 
 /* 15 · CONTROL, TIME, UNDO */
-function serialize(){const p=G.planet||createPlanetState(G.climate);return{v:7,seed:G.seed,rngState:rng.getState(),planet:{...p,evolution:{...p.evolution},history:p.history.map(e=>({...e}))},W:G.W,H:G.H,time:G.time,nextId:G.nextId,worldName:G.worldName,landCenter:G.landCenter,
+function serialize(){const p=G.planet||createPlanetState(G.climate);return{v:7,erav2:true,seed:G.seed,rngState:rng.getState(),planet:{...p,evolution:{...p.evolution},history:p.history.map(e=>({...e}))},W:G.W,H:G.H,time:G.time,nextId:G.nextId,worldName:G.worldName,landCenter:G.landCenter,
 archetype:G.archetype,climate:G.climate,scenario:G.scenario,
 tiles:b64(G.tiles),variant:b64(G.variant),elevation:b64(G.elevation||new Uint8Array(G.W*G.H)),plates:b64(G.plates||new Uint8Array(G.W*G.H)),claim:b64(G.claim),road:b64(G.road),roadEra:b64(G.roadEra||new Uint8Array(G.W*G.H)),
+lavaTiles:Array.from(G.lava),lavaFlows:Array.from(G.lavaFlows,([id,f])=>[id,f.startedAt,f.remaining]),lavaFlowNext:G.lavaFlowNext,
 customSpecies:G.customSpecies.map(s=>({...s})),customBiomes:G.customBiomes.map(b=>({...b})),customEras:G.customEras.map(e=>({...e})),codex:G.codex.map(e=>({...e})),pantheon:G.pantheon.map(p=>({...p})),artifacts:G.artifacts.map(a=>({...a})),causes:G.causes.map(c=>({...c,before:{...c.before,species:(c.before.species||[]).map(s=>({...s}))}})),
 religions:G.religions.map(r=>({id:r.id,name:r.name,color:r.color,founded:r.founded,village:r.village,custom:!!r.custom,deities:r.deities||""})),nextRel:G.nextRel,
 cars:G.cars.map(c=>({x:c.x,y:c.y,ang:c.ang,spd:c.spd,color:c.color,v:c.v,tx:c.tx,ty:c.ty,wait:c.wait})),
 jets:G.jets.map(j=>({x:j.x,y:j.y,ang:j.ang,spd:j.spd,k:j.k,v:j.v,hp:j.hp,cd:j.cd,state:j.state,t:j.t,bombs:j.bombs!=null?j.bombs:2,bombCd:j.bombCd||0})),
-kingdoms:G.kingdoms.map(k=>({id:k.id,name:k.name,sp:k.sp,color:k.color,agg:k.agg,rel:k.rel,cas:k.cas,alive:k.alive,founded:k.founded,kingId:k.kingId,reigns:k.reigns,techEra:k.techEra|0,knowledge:k.knowledge||0,religion:k.religion==null?null:k.religion,gov:k.gov||"tribal",govT:k.govT||0,wealth:k.wealth||0,beliefId:k.beliefId||null,goal:k.goal||null,drive:k.drive||0,power:k.power||0,peakPower:k.peakPower||0,destiny:k.destiny||0})),
+kingdoms:G.kingdoms.map(k=>({id:k.id,name:k.name,sp:k.sp,color:k.color,agg:k.agg,rel:k.rel,cas:k.cas,alive:k.alive,founded:k.founded,kingId:k.kingId,reigns:k.reigns,techEra:k.techEra|0,knowledge:k.knowledge||0,religion:k.religion==null?null:k.religion,gov:k.gov||"tribal",govT:k.govT||0,wealth:k.wealth||0,inventions:(k.inventions||[]).slice(0,10),beliefId:k.beliefId||null,goal:k.goal||null,drive:k.drive||0,power:k.power||0,peakPower:k.peakPower||0,destiny:k.destiny||0})),
 wars:G.wars.map(w=>({...w})),villages:G.villages.map(v=>({id:v.id,k:v.k,x:v.x,y:v.y,name:v.name,pop:v.pop,stock:{food:v.stock.food,wood:v.stock.wood,stone:v.stock.stone,metal:v.stock.metal||0},happy:v.happy,radius:v.radius,roadTo:v.roadTo,roadDone:v.roadDone,lastExp:v.lastExp,
-techEra:v.techEra|0,knowledge:v.knowledge||0,resGathered:{food:v.resGathered.food||0,wood:v.resGathered.wood||0,stone:v.resGathered.stone||0,metal:v.resGathered.metal||0},religion:v.religion==null?null:v.religion,faith:v.faith||0,founded:v.founded||0,mages:v.mages||0,wealth:v.wealth||0,coast:!!v.coast,
+techEra:v.techEra|0,knowledge:v.knowledge||0,resGathered:{food:v.resGathered.food||0,wood:v.resGathered.wood||0,stone:v.resGathered.stone||0,metal:v.resGathered.metal||0},religion:v.religion==null?null:v.religion,faith:v.faith||0,founded:v.founded||0,eraT:v.eraT||v.founded||0,mages:v.mages||0,wealth:v.wealth||0,coast:!!v.coast,
 houses:v.houses.map(h=>({type:h.type,x:h.x,y:h.y,hp:h.hp,max:h.max}))})),
 units:G.units.filter(u=>!u._dead).map(u=>({id:u.id,ideaId:u.ideaId||null,sp:u.sp,k:u.k,v:u.v,role:u.role,mon:u.mon,name:u.name,x:u.x,y:u.y,hp:u.hp,max:u.max,spd:u.spd,born:u.born,baseAge:u.baseAge,life:u.life,age:u.age||0,lifespan:u.lifespan||0,faith:u.faith||0,mcd:u.mcd||0,plag:u.plag||0,curse:u.curse||0,kills:u.kills||0,kids:u.kids||0,parent:u.parent||0,parentName:u.parentName||""})),
 ores:G.ores.map(o=>({x:o.x,y:o.y,amt:o.amt,sub:o.sub||"iron"})),deer:G.deer.map(d=>({x:d.x,y:d.y,hp:d.hp,type:d.type||"deer"})),
@@ -2147,10 +2549,12 @@ if(!savedPlanet){G.planet.forestBase=G.planet.forestCover=worldForestCover();G.p
 G.religions=(d.religions||[]).map(r=>({...r,name:plainText(r.name,60),deities:plainText(r.deities||"",240),color:/^#[0-9a-f]{6}$/i.test(r.color)?r.color:"#9aa3b8"}));G.nextRel=d.nextRel||G.religions.length+1;
 G.cars=(d.cars||[]).map(c=>({x:c.x,y:c.y,ang:c.ang||0,spd:c.spd||26,color:c.color||"#c9ceda",v:c.v,tx:c.tx!=null?c.tx:c.x,ty:c.ty!=null?c.ty:c.y,wait:c.wait||0}));
 G.jets=(d.jets||[]).map(j=>({x:j.x,y:j.y,ang:j.ang||0,spd:j.spd||70,k:j.k,v:j.v,hp:j.hp||60,cd:j.cd||0,state:j.state||"patrol",t:j.t||0,tgt:null,bombs:j.bombs!=null?j.bombs:2,bombCd:j.bombCd||0}));
-G.kingdoms=d.kingdoms.map(k=>({kingId:null,reigns:0,techEra:0,knowledge:0,religion:null,gov:"tribal",govT:0,wealth:0,beliefId:null,goal:null,drive:0,power:0,peakPower:0,destiny:0,...k,name:plainText(k.name,48),color:/^#[0-9a-f]{6}$/i.test(k.color)?k.color:(SPECIES[k.sp]||SPECIES.human).color,wars:new Set()}));G.wars=d.wars.map(w=>({...w}));
+/* remap pre-MKV saves: 5-era scale → 7-era scale (Tribal, Medieval→3, Industrial→4, Modern→5, Futuristic→6) */
+const eraMap=!d.erav2?e2=>{const RE=[0,3,4,5,6];return RE[clamp(e2|0,0,4)]||0}:e2=>e2|0;
+G.kingdoms=d.kingdoms.map(k=>({kingId:null,reigns:0,techEra:0,knowledge:0,religion:null,gov:"tribal",govT:0,wealth:0,inventions:Array.isArray(k.inventions)?k.inventions.filter(id=>INVENTIONS[id]).slice(0,10):[],beliefId:null,goal:null,drive:0,power:0,peakPower:0,destiny:0,...k,techEra:eraMap(k.techEra),name:plainText(k.name,48),color:/^#[0-9a-f]{6}$/i.test(k.color)?k.color:(SPECIES[k.sp]||SPECIES.human).color,wars:new Set()}));G.wars=d.wars.map(w=>({...w}));
 for(const w of G.wars){G.kingdoms[w.a].wars.add(w.b);G.kingdoms[w.b].wars.add(w.a)}
 G.villages=d.villages.map(v=>({...v,name:plainText(v.name,48),stock:Object.assign({food:0,wood:0,stone:0,metal:0},v.stock),resGathered:Object.assign({food:0,wood:0,stone:0,metal:0},v.resGathered||{}),
-techEra:v.techEra|0,knowledge:v.knowledge||0,faith:v.faith||0,founded:v.founded||0,mages:v.mages||0,wealth:v.wealth||0,coast:!!v.coast,religion:v.religion==null?null:v.religion,
+techEra:eraMap(v.techEra),knowledge:v.knowledge||0,faith:v.faith||0,founded:v.founded||0,eraT:v.eraT||v.founded||0,mages:v.mages||0,wealth:v.wealth||0,coast:!!v.coast,religion:v.religion==null?null:v.religion,
 houses:v.houses.map(h=>({...h,v:v.id,k:v.k})),units:0,deaths:0,blessT:0,project:null,obj:null,objT:0}));
 G.vMap=new Map(G.villages.map(v=>[v.id,v]));
 G.units=d.units.map(u=>({born:0,baseAge:0,life:0,age:0,lifespan:0,faith:0,mcd:0,plag:0,curse:0,ideaId:null,...u,name:plainText(u.name,40),parentName:plainText(u.parentName||"",40),id:u.id!=null?u.id:G.nextId++,face:1,bob:R()*TAU,path:null,pi:0,task:null,state:"idle",timer:0,think:R()*.5,cd:0,buff:0,carry:null,group:null,breath:2,orbit:R()*TAU,_dead:false}));
@@ -2165,10 +2569,10 @@ G.fish=(d.fish||[]).map(f=>({x:f.x,y:f.y,amt:f.amt||20,t:f.t||0}));
 G.ships=(d.ships||[]).map(s=>({raft:s.raft?1:0,kind:s.kind,k:s.k,v:s.v,vb:s.vb,x:s.x,y:s.y,ang:s.ang||0,spd:s.spd||15,path:null,pi:0,state:s.state||"sail",tx:s.tx,ty:s.ty,sx:s.sx,sy:s.sy,load:s.load||0,home:s.home||null,fsch:null,t:0,bob:R()*TAU,wait:s.wait||0,prog:0}));
 G.trades=(d.trades||[]).map(t2=>({mode:t2.mode,k:t2.k,va:t2.va,vb:t2.vb,x:t2.x,y:t2.y,ang:t2.ang||0,spd:t2.spd||14,path:null,pi:0,state:"go",dir:t2.dir||0,face:t2.face||1,t:0,wait:t2.wait||0}));
 G.tradeRel=Object.assign({},d.tradeRel||{});
-G.fires.clear();G.lava.clear();G.ashT.clear();G.structs.clear();G.groups={};G.deadCount=0;G.tornadoes=[];G.flood.clear();G.vUnits.clear();G.kSol={};
+G.fires.clear();G.lava.clear();G.lavaFlows.clear();G.lavaFlowNext=1;G.ashT.clear();G.structs.clear();G.groups={};G.deadCount=0;G.tornadoes=[];G.flood.clear();G.vUnits.clear();G.kSol={};
 G.parts.length=0;G.pFree.length=0;G.effects.length=0;G.bolts.length=0;G.arrows.length=0;G.front.clear();
 G.sel=null;G.skip=null;G.pickSlot=null;G.ctlDirty=true;$("skipOverlay").hidden=true;pathQ.length=0;hash.clear();
-for(let i=0;i<G.tiles.length;i++){if(G.tiles[i]===TT.LAVA)G.lava.set(i,RR(8,16));if(G.tiles[i]===TT.ASH)G.ashT.set(i,RR(30,80))}
+restoreLavaState(d.lavaTiles,d.lavaFlows,d.lavaFlowNext);for(let i=0;i<G.tiles.length;i++)if(G.tiles[i]===TT.ASH)G.ashT.set(i,RR(30,80));
 sizeCanvases();pfInit();bakeAll();G.cam.x=G.cam.tx=d.cam.x;G.cam.y=G.cam.ty=d.cam.y;G.cam.z=G.cam.tz=Math.max(d.cam.z,coverZoom());clampCam();if(savedRngState!=null)rng=mulberry32(savedRngState);
 $("worldName").textContent=G.worldName.toUpperCase();validateCtrl();renderSide();if(G.tab==="control")renderControl();if(G.tab==="set")renderSettings();updateHUD();renderMinimap()}
 function impactSnapshot(){return{population:Math.round(G.villages.reduce((n,v)=>n+(v.pop||0),0)),societies:G.kingdoms.filter(k=>k.alive).length,era:G.kingdoms.reduce((n,k)=>Math.max(n,k.alive?k.techEra|0:0),0),wildlife:G.deer.length,species:G.customSpecies.map(s=>({id:s.id,name:s.name,count:G.deer.reduce((n,d)=>n+(d.type===s.id),0)}))}}
@@ -2202,7 +2606,7 @@ ${kgB?`<div style="font-size:10px;color:var(--gold2);margin:-2px 0 6px 22px">�
 <button class="abtn cyan" data-cact="peace" ${!valid||!atWar?"disabled":""}>${svg("shield")} Force Peace</button>
 <button class="abtn" data-cact="break" ${!valid?"disabled":""}>${svg("zap")} Sour Ties</button></div>
 <div class="ctlBtns" style="margin-top:6px"><button class="abtn danger" data-cact="dissolveA" ${!ka?"disabled":""}>${svg("trash")} Unmake A</button><button class="abtn danger" data-cact="dissolveB" ${!kb?"disabled":""}>${svg("trash")} Unmake B</button></div></div>
-<div><div class="ctlSec" id="ctlYearTxt">TIME — YEAR ${curYear()} · DAY ${(curDay()-1)%DAYS_PER_YEAR+1}</div>
+<div><div class="ctlSec" id="ctlYearTxt">TIME — YEAR ${curYear()} · DAY ${dayOfYear()}/365</div>
 <div class="timeBtns"><button class="abtn gold" data-cact="skip1" ${G.skip?"disabled":""}>${svg("hourglass")} +1 Year</button>
 <button class="abtn gold" data-cact="skip10" ${G.skip?"disabled":""}>${svg("hourglass")} +10 Years</button>
 <button class="abtn cyan" data-cact="undo" ${!top?"disabled":""}>${svg("undo")} ${top?"Rewind":"Nothing to rewind"}</button></div>
@@ -2212,7 +2616,7 @@ ${kgB?`<div style="font-size:10px;color:var(--gold2);margin:-2px 0 6px 22px">�
 <div class="ctlSec" style="margin-top:8px">CAUSE & EFFECT · SINCE EACH DECISION</div><div id="causalLedger" style="font-size:9px;color:var(--dim);line-height:1.55"></div>
 <div class="ctlSec" style="margin-top:8px">STATUS</div><div id="ctlStatusTxt" style="font-size:10.5px;color:var(--dim);line-height:1.6"></div></div></div>`;
 updateCtlLive();G.ctlDirty=false}
-function updateCtlLive(){const y=$("ctlYearTxt");if(y)y.textContent=`TIME — YEAR ${curYear()} · DAY ${(curDay()-1)%DAYS_PER_YEAR+1}`;
+function updateCtlLive(){const y=$("ctlYearTxt");if(y)y.textContent=`TIME — YEAR ${curYear()} · DAY ${dayOfYear()}/365`;
 const ka=G.ctrl.a!=null?G.kingdoms[G.ctrl.a]:null,kb=G.ctrl.b!=null?G.kingdoms[G.ctrl.b]:null;
 const a=$("ctlAgeA"),b=$("ctlAgeB");if(a&&ka){const kg=getKing(ka);if(kg)a.textContent=Math.floor(kingAge(kg))}if(b&&kb){const kg=getKing(kb);if(kg)b.textContent=Math.floor(kingAge(kg))}
 const p=G.planet,world=$("planetStatus"),history=$("planetHistory");if(p&&world){const adapt=Object.values(p.evolution||{}),meanAdapt=adapt.length?adapt.reduce((s,n)=>s+n,0)/adapt.length:0,extinct=(G.customSpecies||[]).filter(s=>s.extinctYear!=null).length,mutations=(G.customSpecies||[]).reduce((n,s)=>n+(s.mutations||0),0);
@@ -2391,19 +2795,33 @@ G.shake=Math.max(0,G.shake-dtReal*26);const shx=G.shake?RR(-G.shake,G.shake):0,s
 ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle="#0e2740";ctx.fillRect(0,0,cw,ch);ctx.imageSmoothingEnabled=false;
 ctx.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*(cw/2-cam.x*cam.z+shx),dpr*(ch/2-cam.y*cam.z+shy));
 const vx0=cam.x-cw/2/cam.z-20,vy0=cam.y-ch/2/cam.z-20,vx1=cam.x+cw/2/cam.z+20,vy1=cam.y+ch/2/cam.z+20;
+const now=performance.now()/1000;
 if(oceanPattern){ctx.fillStyle=oceanPattern;ctx.fillRect(vx0,vy0,vx1-vx0,vy1-vy0)}
 const cr=visibleChunkRect(),vis=[];for(let cy=cr.y0;cy<=cr.y1;cy++)for(let cx=cr.x0;cx<=cr.x1;cx++)vis.push(CH.list[cy*CH.nx+cx]);
-/* composite visible chunks into one seamless layer at integer offsets — no chunk seams */
-const vwx=Math.floor(vx0),vwy=Math.floor(vy0),vww=Math.ceil(vx1)-vwx+1,vwh=Math.ceil(vy1)-vwy+1;
+/* composite visible chunks into one seamless layer at integer offsets — no chunk seams.
+   The composite is cached: camera moves & border toggles rebuild it instantly, but
+   content re-bakes during sieges only refresh it at 10 Hz — a siege no longer forces
+   a full ~120-blit recomposite every single frame. Idle frames cost one blit. */
+const vwx=Math.floor(vx0),vwy=Math.floor(vy0),vww=Math.ceil(vx1)-vwx+1,vwh=Math.ceil(vy1)-vwy+1,
+boxSig=vwx+"|"+vwy+"|"+vww+"|"+vwh+"|"+(S.borders?1:0);
+if(boxSig!==viewSig||bakeEpoch!==viewContent){
+if(boxSig!==viewSig||now-lastViewBuild>.1){
+viewSig=boxSig;viewContent=bakeEpoch;lastViewBuild=now;
 ensureView(vww,vwh);viewX.clearRect(0,0,viewW,viewH);viewX.imageSmoothingEnabled=false;
 for(const ch of vis)viewX.drawImage(ch.terr,ch.x0*T-vwx,ch.y0*T-vwy);
 if(S.borders)for(const ch of vis)viewX.drawImage(ch.bord,ch.x0*T-vwx,ch.y0*T-vwy);
-for(const ch of vis)viewX.drawImage(ch.str,ch.x0*T-vwx,ch.y0*T-vwy);
+for(const ch of vis)viewX.drawImage(ch.str,ch.x0*T-vwx,ch.y0*T-vwy)}}
 ctx.drawImage(viewC,0,0,vww,vwh,vwx,vwy,vww,vwh);
-const now=performance.now()/1000,tx0=Math.max(0,(vx0/T)|0),ty0=Math.max(0,(vy0/T)|0),tx1=Math.min(G.W-1,(vx1/T)|0),ty1=Math.min(G.H-1,(vy1/T)|0);
+const tx0=Math.max(0,(vx0/T)|0),ty0=Math.max(0,(vy0/T)|0),tx1=Math.min(G.W-1,(vx1/T)|0),ty1=Math.min(G.H-1,(vy1/T)|0);
+/* unit render tier — full sprites when few & close, color dots when the field is packed.
+   Counting pass is a cheap O(n) sweep; the tier gates arcs/rings/carry-dots and,
+   at the far extreme, replaces sprite blits with one fillRect per soul. */
+let nVis=0;for(let i=0;i<G.units.length;i++){const u=G.units[i];if(!u._dead&&u.x>=vx0-30&&u.x<=vx1+30&&u.y>=vy0-60&&u.y<=vy1+60)nVis++}
+for(let i=0;i<G.deer.length;i++){const d=G.deer[i];if(d.x>=vx0&&d.x<=vx1&&d.y>=vy0&&d.y<=vy1)nVis++}
+const unitTier=nVis>460||cam.z<.95?0:nVis>170||cam.z<1.35||G.lowMode?1:2,fbase=(now*5.555)|0;
 for(const ch of vis)for(const i of ch.fires){const x=i%G.W,y=(i/G.W)|0;ctx.drawImage(flameSpr[((now*9+i)|0)%2],x*T,y*T-3);
 if(R()<.02)spawnP(x*T+4,y*T+2,RR(-4,4)+G.wind.x*8,RR(-26,-14),RR(.6,1.3),RR(2,3.5),R()<.5?"ember":"smoke",{add:R()<.4,grow:2})}
-for(const ch of vis)for(const i of ch.lava){const x=i%G.W,y=(i/G.W)|0;ctx.drawImage(lavaSpr[((now*4+i)|0)%2],x*T,y*T);if(R()<.015)spawnP(x*T+4,y*T+2,RR(-6,6),RR(-30,-16),.7,2.5,"ember",{add:true})}
+for(const ch of vis)for(const i of ch.lava){const x=i%G.W,y=(i/G.W)|0;ctx.drawImage(lavaSpr[((now*4+i)|0)%2],x*T,y*T);const flow=G.lavaFlows.get(G.lava.get(i)),cool=flow?clamp((G.time-flow.startedAt-LAVA_FLOW_DAYS*DAY)/(LAVA_COOL_DAYS*DAY),0,1):0;if(cool){ctx.fillStyle=`rgba(103,92,81,${cool*.72})`;ctx.fillRect(x*T,y*T,T,T)}if(R()<.015)spawnP(x*T+4,y*T+2,RR(-6,6),RR(-30,-16),.7,2.5,"ember",{add:true})}
 for(const f of G.fish){const fx=f.x*T+4,fy=f.y*T+4;if(fx<vx0||fx>vx1||fy<vy0||fy>vy1)continue;
 ctx.save();ctx.translate(fx,fy);ctx.rotate(Math.sin(now*.7+f.t)*.7);
 ctx.fillStyle="rgba(24,46,60,.8)";ctx.beginPath();ctx.ellipse(0,0,3,1.1,0,0,TAU);ctx.fill();
@@ -2438,8 +2856,9 @@ ctx.fillStyle="#3a2a1a";ctx.beginPath();ctx.arc(hx,hy,1.1,0,TAU);ctx.fill()}}
 /* factory & chimney smoke */
 if(!G.lowMode)for(const v of G.villages){if(v.x*T<vx0-40||v.x*T>vx1+40||v.y*T<vy0-40||v.y*T>vy1+40)continue;
 for(const h of v.houses){if(h.type==="factory"){if(R()<.3)spawnP(h.x*T+11.8,h.y*T+.6,RR(-3,3)+G.wind.x*5,RR(-16,-9),RR(1.2,2),RR(2.6,4.2),"smoke",{grow:2.6,drag:.4})}
-else if(h.type==="house"&&v.techEra===1){if(R()<.06)spawnP(h.x*T+6.5,h.y*T-.4,RR(-2,2),RR(-9,-5),RR(.8,1.4),1.7,"smoke",{grow:1.4,drag:.4})}}}
+else if(h.type==="house"&&v.techEra===3){if(R()<.06)spawnP(h.x*T+6.5,h.y*T-.4,RR(-2,2),RR(-9,-5),RR(.8,1.4),1.7,"smoke",{grow:1.4,drag:.4})}}}
 for(const ch of vis)for(const d of ch.deer){if(d.x<vx0||d.x>vx1||d.y<vy0||d.y>vy1)continue;
+if(unitTier===0){ctx.fillStyle=CRIT[d.type]?CRIT[d.type].c:"#a8794a";ctx.fillRect(d.x-1.5,d.y-1.5,3,3);continue}
 const spr=d.type==="sheep"?sheepSpr:d.type==="wolf"?wolfSpr:d.type==="bear"?bearSpr:deerSpr;
 const ox=d.type==="bear"?6:d.type==="wolf"?5:4,oy=d.type==="bear"?7:d.type==="wolf"?5:3,fl=((d.svx!=null?d.svx:d.vx)||0)<-.5?-1:1;
 if(fl<0){ctx.save();ctx.translate(d.x,d.y);ctx.scale(-1,1);ctx.drawImage(spr,ox-spr.width,-oy);ctx.restore()}
@@ -2484,19 +2903,26 @@ ctx.fillStyle="#2e2418";ctx.beginPath();ctx.arc(-2.5,.9,1.3,0,TAU);ctx.arc(1.7,.
 ctx.fillStyle="#8d93a1";ctx.beginPath();ctx.arc(-2.5,.9,.5,0,TAU);ctx.arc(1.7,.9,.5,0,TAU);ctx.fill();
 ctx.restore()}
 if(now-lastSortT>.12){G.units.sort((a,b)=>a.y-b.y);lastSortT=now}
-const vunits=[];for(const ch of vis)for(const u of ch.units)if(!u._dead&&u.x>=vx0-30&&u.x<=vx1+30&&u.y>=vy0-60&&u.y<=vy1+60)vunits.push(u);
-vunits.sort((a,b)=>a.y-b.y);
-for(const u of vunits){
-const spr=unitSprite(u),bob=(u.path||u.state==="chase"||u.mon==="dragon")?Math.sin(now*10+u.bob)*.8:0;
+/* draw straight from the throttled y-sorted global list — no per-frame array build + sort */
+for(let i=0;i<G.units.length;i++){const u=G.units[i];if(u._dead)continue;
+if(u.x<vx0-30||u.x>vx1+30||u.y<vy0-60||u.y>vy1+60)continue;
+/* packed field (tier 0): one fillRect per soul — no sprite blits, arcs or bars */
+if(unitTier===0){ctx.fillStyle=u.mon?MON[u.mon].color:(u.k!=null&&G.kingdoms[u.k]?G.kingdoms[u.k].color:SPECIES[u.sp||"human"].color);
+ctx.fillRect(u.x-1.6,u.y-4.6,3.2,6.4);continue}
+const spr=unitSprite(u,fbase),bob=unitTier>1&&(u.path||u.state==="chase"||u.mon==="dragon")?Math.sin(now*10+u.bob)*.8:0;
 if(u.mon==="dragon"){ctx.fillStyle="rgba(0,0,0,.22)";ctx.beginPath();ctx.ellipse(u.x,u.y+16,9,3,0,0,TAU);ctx.fill();ctx.drawImage(spr,u.x-14,u.y-24+Math.sin(now*3+u.bob)*3)}
 else{const sc=(u.mon||u.age>=14)?1:.52+u.age/14*.48;ctx.drawImage(spr,u.x-spr.width*sc/2,u.y-spr.height*sc+2+bob,spr.width*sc,spr.height*sc)}
 if(u.role==="king"&&S.kings){ctx.strokeStyle=`rgba(255,215,106,${.5+.3*Math.sin(now*3+u.bob)})`;ctx.lineWidth=.8;ctx.beginPath();ctx.arc(u.x,u.y-4,9,0,TAU);ctx.stroke()}
+/* full detail — formation arcs, aura rings, carry dots — only when sparse & close */
+if(unitTier>1){
+/* soldiers in formation carry a faint shield-wall arc beneath them */
+if(u.role==="soldier"&&!u.mon&&u.form){ctx.strokeStyle="rgba(242,193,78,.38)";ctx.lineWidth=1;ctx.beginPath();ctx.arc(u.x,u.y+3.4,4.6,Math.PI*.12,Math.PI*.88);ctx.stroke()}
 if(u.buff>0){ctx.strokeStyle=`rgba(255,215,106,${.4+.25*Math.sin(now*6)})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(u.x,u.y-4,7,0,TAU);ctx.stroke()}
 if(u.curse>0){ctx.strokeStyle=`rgba(183,139,255,${.5+.3*Math.sin(now*6)})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(u.x,u.y-4,6.5,0,TAU);ctx.stroke()}
 if(u.plag>0){ctx.strokeStyle=`rgba(168,240,74,${.5+.3*Math.sin(now*7)})`;ctx.lineWidth=1;ctx.beginPath();ctx.arc(u.x,u.y-4,6,0,TAU);ctx.stroke()}
-if(u.carry){ctx.fillStyle=u.carry==="food"?"#ff6a5c":u.carry==="wood"?"#a8874f":"#c9ceda";ctx.fillRect(u.x-1,u.y-15,2.4,2.4)}
-if(u.hp<u.max){const w=u.mon==="dragon"?16:8;ctx.fillStyle="rgba(10,12,20,.7)";ctx.fillRect(u.x-w/2,u.y-(u.mon==="dragon"?30:15),w,1.6);
-ctx.fillStyle=u.hp/u.max>.5?"#5ee08a":u.hp/u.max>.25?"#ffb454":"#ff5d6c";ctx.fillRect(u.x-w/2,u.y-(u.mon==="dragon"?30:15),w*clamp(u.hp/u.max,0,1),1.6)}}
+if(u.carry){ctx.fillStyle=u.carry==="food"?"#ff6a5c":u.carry==="wood"?"#a8874f":"#c9ceda";ctx.fillRect(u.x-1,u.y-15,2.4,2.4)}}
+if(u.hp<u.max){const w=u.mon==="dragon"?16:8,by=u.mon==="dragon"?30:15;ctx.fillStyle="rgba(10,12,20,.7)";ctx.fillRect(u.x-w/2,u.y-by,w,1.6);
+ctx.fillStyle=u.hp/u.max>.5?"#5ee08a":u.hp/u.max>.25?"#ffb454":"#ff5d6c";ctx.fillRect(u.x-w/2,u.y-by,w*clamp(u.hp/u.max,0,1),1.6)}}
 for(const jet of G.jets){if(jet.x<vx0-50||jet.x>vx1+50||jet.y<vy0-60||jet.y>vy1+60)continue;
 ctx.save();ctx.translate(jet.x,jet.y);ctx.rotate(jet.ang+Math.sin(now*5+jet.t*3)*.05);
 ctx.fillStyle="rgba(0,0,0,.18)";ctx.beginPath();ctx.ellipse(-1,6.5,8,2.2,0,0,TAU);ctx.fill();
@@ -2590,7 +3016,7 @@ $("announce").appendChild(el);while($("announce").children.length>2)$("announce"
 setTimeout(()=>{el.classList.add("out");setTimeout(()=>el.remove(),400)},3400)}
 const LOGC={info:"var(--gold)",birth:"var(--green)",war:"var(--red)",peace:"var(--cyan)",ally:"var(--violet)",nuke:"var(--amber)",death:"#8a93ad",monster:"var(--magenta)"};
 function log(kind,text){const el=document.createElement("div");el.className="logEntry";el.style.setProperty("--lc",LOGC[kind]||LOGC.info);
-el.innerHTML=`<span>${text}</span><span class="day">D${curDay()}</span>`;const list=$("chronList");list.prepend(el);while(list.children.length>60)list.lastChild.remove()}
+el.innerHTML=`<span>${text}</span><span class="day">Y${curYear()}·D${dayOfYear()}</span>`;const list=$("chronList");list.prepend(el);while(list.children.length>60)list.lastChild.remove()}
 function buildToolbar(){$("tabRow").innerHTML=TABS.map(t=>`<button class="tab${t.id===G.tab?" on":""}${t.danger?" danger":""}${t.control?" control":""}" data-tab="${t.id}" data-tip="${t.name} tab" data-key="${TABS.indexOf(t)+1}">${svg(t.icon)}<span>${t.name}</span></button>`).join("")+
 `<div style="flex:1"></div><button class="ibtn" id="tbCollapse" data-tip="Collapse toolbar" style="width:28px;height:28px">${svg("chevD")}</button>`;renderTools()}
 function renderTools(){if(G.tab==="set"||G.tab==="control")return;const row=$("toolRow"),
@@ -2649,6 +3075,17 @@ function openSide(mode){sideMode=mode;$("sidePanel").hidden=false;renderSide()}
 function closeSide(){$("sidePanel").hidden=true}
 function toggleSide(mode){if(!$("sidePanel").hidden&&sideMode===mode)closeSide();else openSide(mode)}
 /* ---- INSPECTOR HELPERS: person sheet, society card, land report ---- */
+/* tech-tree era chain: 7 era chips with the current age lit */
+const eraChainHTML=e=>{const er=clamp(e|0,0,ERAS.length-1);
+return`<div class="row" style="gap:2px;margin-top:5px;flex-wrap:wrap">${ERAS.slice(0,7).map((n,i)=>`<span class="relchip ${i===er?"":"neu"}" style="${i===er?"background:rgba(89,216,255,.2);color:#c8f0ff;border-color:rgba(89,216,255,.6)":i<er?"background:rgba(94,224,138,.1);color:#8ef0b0;border-color:#2a6a4a":"opacity:.4"}">${i+1}·${n}</span>`).join("")}</div>`};
+function eraNextHTML(kn,e){e=clamp(e|0,0,ERAS.length-1);
+if(e>=ERAS.length-1)return`<div class="statbar" style="margin-top:3px"><i style="width:100%;background:linear-gradient(90deg,#59d8ff,#b78bff)"></i></div>`;
+const pct=Math.round(eraProgress(kn||0,e));
+return`<div class="statbar" style="margin-top:3px"><i style="width:${pct}%;background:linear-gradient(90deg,#59d8ff,#b78bff)"></i></div>
+<div class="row num" style="font-size:8.5px;margin-top:2px"><span style="color:var(--dim)">NEXT: ${ERAS[e+1]} (${ERA_K[e+1]} kn)</span><span style="flex:1"></span><span style="color:var(--cyan)">${Math.floor(kn||0)} · ${pct}%</span></div>`}
+function invChips(k){const ids=k.inventions||[];if(!ids.length)return"";
+return`<div class="row" style="flex-wrap:wrap;gap:3px;margin-top:5px">${ids.map(id=>{const inv=INVENTIONS[id];return inv?`<span class="relchip neu" style="color:var(--gold2)" title="${esc(inv.desc)}">📜 ${esc(inv.name)}</span>`:""}).join("")}</div>`}
+const doctrineHTML=k=>{const d=doctrineOf(k);return`<div style="font-size:9.5px;color:var(--dim);margin-top:4px">⛨ Doctrine: <b style="color:#c8f0ff">${d.n}</b> — ${d.desc}</div>`};
 const TRAITS=[["Brave","⚔"],["Cautious","🛡"],["Curious","🔍"],["Kind","💛"],["Greedy","💰"],["Stubborn","🪨"],["Devout","✧"],["Hardy","💪"],["Clever","💡"],["Lazy","💤"],["Jovial","😄"],["Loyal","🤝"]];
 function unitTraits(u){const a=(u.id*7+3)%TRAITS.length;let b=(u.id*13+5)%TRAITS.length;if(b===a)b=(b+1)%TRAITS.length;return[TRAITS[a],TRAITS[b]]}
 function unitMood(u){const v=u.v?getVillage(u.v):null;let m=v?v.happy:55;m+=(u.hp/u.max-.7)*30;if(u.buff>0)m+=15;if(u.curse>0)m-=25;if(u.plag>0)m-=20;return clamp(Math.round(m),0,100)}
@@ -2666,17 +3103,17 @@ return`<div class="kcard"><div class="kbanner"><span class="kdot" style="backgro
 <div class="row num" style="font-size:10.5px;color:var(--dim);margin-top:7px;gap:10px"><span>👥 ${st.pop}</span><span>🏘 ${st.vs.length}</span><span>⚔ ${st.army}</span><span>☠ ${k.cas}</span>${foes?`<span style="color:var(--red)">AT WAR ×${foes}</span>`:`<span style="color:var(--green)">${allies?allies+" allies":"at peace"}</span>`}</div>
 ${bar("MOOD",st.mood,moodCol(st.mood),moodWord(st.mood)+" "+st.mood)}
 <div class="row num" style="font-size:10px;margin-top:6px;gap:6px"><span style="color:var(--cyan)">⚒ ${eraName(k.techEra)}</span><span style="color:var(--gold2)">💰 ${Math.floor(k.wealth||0)}</span><span style="flex:1"></span><span style="color:var(--dim)">KNOWLEDGE ${Math.floor(k.knowledge||0)}</span></div>
-<div class="statbar" style="margin-top:3px"><i style="width:${eraProgress(k.knowledge||0,k.techEra|0)}%;background:linear-gradient(90deg,#59d8ff,#b78bff)"></i></div>
+${eraChainHTML(k.techEra)}${eraNextHTML(k.knowledge||0,k.techEra|0)}${invChips(k)}${doctrineHTML(k)}
 ${full?`<div class="row num" style="font-size:10.5px;margin-top:6px;gap:9px"><span style="color:#ff8a7a">🍖 ${st.food}</span><span style="color:#c9a86a">🪵 ${st.wood}</span><span style="color:#c9ceda">🪨 ${st.stone}</span><span style="color:#8fe0ff">⚒ ${st.metal}</span>${st.ships?`<span style="color:var(--cyan)">⛵ ${st.ships}</span>`:""}${st.routes?`<span style="color:var(--violet)">🧭 ${st.routes}</span>`:""}</div>
 <div style="font-size:10px;color:var(--dim);margin-top:5px">✧ <b style="color:var(--gold2)">${beliefOf(k).name}</b>${goalOf(k)?` · 🎯 ${goalOf(k).name}`:""} · 🌅 ${destinyName(k)}</div>
 <div class="row" style="flex-wrap:wrap;gap:4px;margin-top:6px">${rels||'<span style="font-size:10px;color:var(--dim)">alone in the world</span>'}</div>
 <div class="row" style="gap:5px;margin-top:8px"><button class="abtn" data-act="locate" data-id="${k.id}">${svg("target")} Locate</button><button class="abtn" data-act="kbless" data-id="${k.id}">${svg("sparkles")} Bless</button></div>`:""}</div>`}
-const LAND=["Open ocean — too deep to settle. Leviathans and wrecks lie below.","Shallow sea. Good for fishing and sailing.","Sandy ground. Sparse life, easy to cross.","Fertile plains — farms, villages and herds thrive here.","Woodland: timber, game and shelter.","Bare rock rich in stone and ore.","Towering peaks, slow to cross and rich in metal.","Frozen summit; lethal cold and silence.","Scorched ash left by fire or war. Slow to recover.","A scarred crater from some impact.","Molten lava — burns anything that touches it."],BIONAME=["Temperate","Savanna / Desert","Jungle","Autumn Woods","Taiga","Swamp","Blossom Grove","Wildflower Meadow"];
+const LAND=["Open ocean — too deep to settle. Leviathans and wrecks lie below.","Shallow sea. Good for fishing and sailing.","Sandy ground. Sparse life, easy to cross.","Fertile plains — farms, villages and herds thrive here.","Woodland: timber, game and shelter.","Bare rock rich in stone and ore.","Towering peaks, slow to cross and rich in metal.","Frozen summit; lethal cold and silence.","Scorched ash left by fire or war. Slow to recover.","A scarred crater from some impact.","Volcanic lava — up to 48 tiles per flow; it spreads for ten in-game days, then cools into rock with a small chance of ore."],BIONAME=["Temperate","Savanna / Desert","Jungle","Autumn Woods","Taiga","Swamp","Blossom Grove","Wildflower Meadow"];
 function landCard(i,owner){const t=G.tiles[i],x=i%G.W,y=(i/G.W)|0,land=t>=2,st=G.structs.get(i);let near=null,nd=1e9;for(const v of G.villages){const d=Math.hypot(v.x-x,v.y-y);if(d<nd){nd=d;near=v}}
 let deer=0,fish=0;for(const d of G.deer)if(Math.abs(d.x/T-x)<9&&Math.abs(d.y/T-y)<9)deer++;if(G.fish)for(const f of G.fish)if(Math.abs(f.x/T-x)<9&&Math.abs(f.y/T-y)<9)fish++;
 const bm=G.bm?G.bm[i]:-1,bi=!land||bm<0?null:t===3||t===4?(BIONAME[bm]||null):t===2?(bm===1?"Desert":"Beach"):t<=7?"Highlands":null,tc=G.bt?Math.round(-26+G.bt[i]/255*62):null,tw=tc==null?"":tc<-5?"freezing":tc<8?"cold":tc<20?"mild":tc<28?"warm":"hot";
 const rows=[["Terrain",`<b>${TNAME[t]}</b>`],bi?["Biome",bi]:null,tc!=null&&land?["Climate",`${tc}°C · ${tw}`]:null,["Coordinates",`(${x}, ${y})`],["Movement",walk(t)?(G.road[i]?"road — fast":tcost(t)>1.3?"slow going":"easy"):"impassable on foot"],
-st?["Feature",st.type==="ore"?`⛏ ${st.ore.sub} deposit (${Math.round(st.ore.amt)} left)`:st.type]:null,deer?["Wildlife",`🦌 ${deer} nearby`]:null,fish?["Fishing",`🐟 ${fish} schools nearby`]:null,near?["Nearest town",`${near.name} · ${Math.round(nd)} tiles`]:null].filter(Boolean);
+st?["Feature",st.type==="ore"?`⛏ ${st.ore.sub} deposit (${Math.round(st.ore.amt)} left)`:esc(STRUCT_LABELS[st.type]||st.type)]:null,deer?["Wildlife",`🦌 ${deer} nearby`]:null,fish?["Fishing",`🐟 ${fish} schools nearby`]:null,near?["Nearest town",`${near.name} · ${Math.round(nd)} tiles`]:null].filter(Boolean);
 return`<div class="kcard"><b style="font-size:13px">${owner?"Land of "+owner.name:TNAME[t]}</b><div style="font-size:10.5px;color:var(--dim);margin-top:4px">${LAND[t]||""}${G.fires.has(i)?' <span style="color:var(--amber)">· burning</span>':""}</div>
 <div style="display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:10.5px;margin-top:7px">${rows.map(r=>`<span style="color:var(--dim)">${r[0]}</span><span class="num">${r[1]}</span>`).join("")}</div>${owner?"":`<div style="font-size:10.5px;color:var(--dim);margin-top:7px">Unclaimed wilderness — no society holds this land.</div>`}</div>`}
 function renderSide(){if($("sidePanel").hidden)return;const body=$("sideBody");
@@ -2696,7 +3133,7 @@ h+=`<div class="kcard"><div class="kbanner"><span class="kdot" style="background
 <div class="row" style="margin-top:5px;gap:6px"><span style="font-size:9.5px;color:var(--dim)">DESTINY</span><div class="statbar" style="flex:1"><i style="width:${Math.round(k.drive||0)}%;background:linear-gradient(90deg,var(--gold2),var(--violet))"></i></div><span class="num" style="font-size:9.5px;color:var(--violet)">${destinyName(k)}</span></div>
 <div class="row num" style="font-size:10.5px;color:var(--dim);margin-top:5px;gap:10px"><span>👥 ${pop}</span><span>🏠 ${vs.length}</span><span>⚔ ${army}</span><span>☠ ${k.cas}</span></div>
 <div class="row num" style="font-size:10px;margin-top:6px;gap:6px"><span style="color:var(--cyan)">⚒ ${eraName(k.techEra)}</span><span style="color:var(--gold2)">💰 ${Math.floor(k.wealth||0)}</span><span style="flex:1"></span><span style="color:var(--dim)">KNOWLEDGE ${Math.floor(k.knowledge||0)}</span></div>
-<div class="statbar" style="margin-top:3px"><i style="width:${eraProgress(k.knowledge||0,k.techEra|0)}%;background:linear-gradient(90deg,#59d8ff,#b78bff)"></i></div>
+${eraChainHTML(k.techEra)}${eraNextHTML(k.knowledge||0,k.techEra|0)}${invChips(k)}${doctrineHTML(k)}
 <div class="row" style="margin-top:6px;gap:6px"><span style="font-size:9.5px;color:var(--dim)">MOOD</span><div class="statbar" style="flex:1"><i style="width:${happy}%;background:${happy>55?"var(--green)":happy>30?"var(--amber)":"var(--red)"}"></i></div><span class="num" style="font-size:10px">${happy}</span></div>
 <div class="row" style="flex-wrap:wrap;gap:4px;margin-top:7px">${k.religion!=null?`<span class="relchip neu" style="color:var(--gold2)">✧ ${relName(k.religion)}</span>`:""}${rels||'<span style="font-size:10px;color:var(--dim)">alone in the world</span>'}</div>
 <div class="row" style="gap:5px;margin-top:8px"><button class="abtn" data-act="locate" data-id="${k.id}">${svg("target")} Locate</button><button class="abtn" data-act="kbless" data-id="${k.id}">${svg("sparkles")} Bless</button><button class="abtn danger" data-act="kunmake" data-id="${k.id}">${svg("trash")} Unmake</button></div></div>`}
@@ -2724,7 +3161,9 @@ body.innerHTML=`<div class="kcard"><div class="kbanner"><span class="kdot" style
 <div class="row num" style="font-size:10.5px;margin-top:6px;gap:10px"><span style="color:#ff8a7a">🍖 ${Math.floor(v.stock.food)}</span><span style="color:#c9a86a">🪵 ${Math.floor(v.stock.wood)}</span><span style="color:#c9ceda">🪨 ${Math.floor(v.stock.stone)}</span><span style="color:#8fe0ff">⚒ ${Math.floor(v.stock.metal||0)}</span><span style="color:var(--gold2)">💰 ${Math.floor(v.wealth||0)}</span></div>
 <div class="row num" style="font-size:10px;margin-top:5px;gap:8px">${v.houses.some(h=>h.type==="harbor")?'<span style="color:#8fe0ff">⚓ Harbor</span>':v.houses.some(h=>h.type==="pier")?'<span style="color:#8fe0ff">🛶 Pier</span>':v.coast?'<span style="color:var(--dim)">coastal</span>':""}${G.ships.some(s=>s.v===v.id)?`<span style="color:var(--cyan)">⛵ ${G.ships.filter(s=>s.v===v.id).length} ship${G.ships.filter(s=>s.v===v.id).length>1?"s":""}</span>`:""}${G.trades.some(t2=>t2.va===v.id||t2.vb===v.id)?'<span style="color:var(--violet)">🧭 trade routes</span>':""}</div>
 <div class="row num" style="font-size:10px;margin-top:6px;gap:6px"><span style="color:var(--cyan)">⚒ ${eraName(v.techEra)}</span><span style="flex:1"></span><span style="color:var(--dim)">KNOWLEDGE ${Math.floor(v.knowledge||0)}</span></div>
-<div class="statbar" style="margin-top:3px"><i style="width:${eraProgress(v.knowledge||0,v.techEra|0)}%;background:linear-gradient(90deg,#59d8ff,#b78bff)"></i></div>
+${eraChainHTML(v.techEra)}${eraNextHTML(v.knowledge||0,v.techEra|0)}
+${doctrineHTML(k)}
+<div class="row" style="flex-wrap:wrap;gap:3px;margin-top:5px">${(()=>{const cnt={};for(const h of v.houses)cnt[h.type]=(cnt[h.type]||0)+1;const NB=[["ziggurat","⛰ Ziggurat"],["granary","🌾 Granary"],["canal","〜 Canals"],["aqueduct","🌉 Aqueduct"],["workshop","⚒ Workshop"],["warcamp","⚔ Camp"],["tradepost","🧭 Market"],["wall","🧱 Walls"],["harbor","⚓ Harbor"],["pier","🛶 Pier"],["library","📚 Library"],["temple","✧ Temple"],["shrine","🕯 Shrine"],["barracks","🗡 Barracks"],["windmill","🌾 Windmill"],["ranch","🐑 Ranch"],["mine","⛏ Mine"],["factory","🏭 Factory"],["university","🎓 University"],["bank","🏦 Bank"],["powerplant","⚡ Plant"],["cathedral","⛪ Cathedral"],["monument","🗿 Monument"],["stadium","🏟 Stadium"],["airfield","✈ Airfield"]];return NB.map(x=>cnt[x[0]]?`<span class="relchip neu">${x[1]} ×${cnt[x[0]]}</span>`:"").join("")})()||""}</div>
 ${v.religion!=null?`<div style="font-size:10px;color:var(--gold2);margin-top:5px">✧ ${relName(v.religion)} · faith ${Math.round(v.faith||0)}</div>`:`<div style="font-size:10px;color:var(--dim);margin-top:5px">No faith has taken root here yet.</div>`}
 <div style="font-size:10px;color:var(--dim);margin-top:4px">${beliefOf(k).name} · 🎯 ${goalOf(k)?goalOf(k).name:"—"} · 🌅 ${destinyName(k)}</div>
 <div class="row" style="margin-top:7px;gap:6px"><span style="font-size:9.5px;color:var(--dim)">MOOD</span><div class="statbar" style="flex:1"><i style="width:${v.happy}%;background:${v.happy>55?"var(--green)":v.happy>30?"var(--amber)":"var(--red)"}"></i></div><span class="num" style="font-size:10px">${Math.round(v.happy)}</span></div>
@@ -2796,7 +3235,7 @@ function hideHelp(){$("helpModal").hidden=true;try{localStorage.setItem("gf_seen
 function updateHUD(){const fps=Math.round(G.fps);HUD.fpsVal.textContent=fps;HUD.fpsIco.style.color=fps>=52?"var(--green)":fps>=30?"var(--amber)":"var(--red)";
 HUD.popVal.textContent=Math.floor(G.villages.reduce((s,v)=>s+v.pop,0));HUD.entVal.textContent=G.units.length+G.deer.length;
 const n=G.wars.length;if(n!==HUD.lastWar){$("warChip").className="chip num "+(n?"war":"peace");HUD.warIco.innerHTML=svg(n?"sword":"shield");HUD.warVal.textContent=n?n+" WAR"+(n>1?"S":""):"PEACE";HUD.lastWar=n}
-HUD.dateVal.textContent=`Day ${(curDay()-1)%DAYS_PER_YEAR+1} · Year ${curYear()}`;
+HUD.dateVal.textContent=`Day ${dayOfYear()} · Year ${curYear()}`;
 if(G.hover&&toolDef(G.tool)&&toolDef(G.tool).nuke)updateHint()}
 window.GodForge=Object.freeze({apiVersion:1,
 registerSpecies(def){if(!def||typeof def!=="object")throw new Error("Pass a species definition.");const s=addCustomSpecies(def.name,def.diet,def.resilience);if(G.tab==="monster")renderTools();saveWorld(true);return Object.freeze({...s})},
@@ -2846,8 +3285,10 @@ for(const v of G.villages)log("birth",`${v.name} founded by ${G.kingdoms[v.k].na
 /* 20 · MAIN LOOP */
 let lastT=0,acc=0,accFire=0,accLava=0,accFlood=0,accNat=0,accDip=0,accFront=0,accHUD=0,accMM=0,accSide=0,accSave=0,accVil=0,accSkipUI=0,accFx=0,accViz=0;
 function tick(dt=.1){G.tickN=(G.tickN||0)+1;
- const bucket=!(G.skip&&(G.tickN&1));if(bucket)bucketUnits();
- G.time+=dt;processPaths();if(bucket)combatTick(dt);
+ /* heavy passes run every other sim-tick while time is fast-forwarded — halving their
+    cost at 2x/4x; combat cooldowns & arrows advance double on the ticks that run */
+ const bucket=!((G.skip||G.speed>1)&&(G.tickN&1));if(bucket)bucketUnits();
+ G.time+=dt;processPaths();if(bucket)combatTick(G.skip||G.speed<=1?dt:dt*2);
  accVil+=dt;if(accVil>=1){accVil=0;for(const v of[...G.villages])villageTick(v);updateKingdomAggregates()}
  accFire+=dt;if(accFire>=(G.skip?1:.3)){accFire=0;fireTick()}
  accLava+=dt;if(accLava>=(G.skip?1:.5)){accLava=0;lavaTick()}
@@ -2877,7 +3318,7 @@ else{accViz+=dtReal;if(accViz>=.55){accViz=0;processDirty();render(dtReal)}}
 if(!G.skip&&!G.paused&&G.bm&&!G.lowMode){const cm=G.cam,wx=cm.x+(R()-.5)*cw/cm.z,wy=cm.y+(R()-.5)*ch/cm.z,tx=(wx/T)|0,ty=(wy/T)|0;
 if(inB(tx,ty)){const b=G.bm[idx(tx,ty)],tt=G.tiles[idx(tx,ty)];if(tt>=3&&tt<=4&&R()<.6){if(b===3||b===6)spawnP(wx,wy-10,RR(-6,-2)+G.wind.x*8,RR(4,9),RR(2,3.5),2,"leaf",{drag:.3});else if(b===2||b===5||(b===7&&tt===4))spawnP(wx,wy,RR(-3,3),RR(-4,-1),RR(1.5,3),1.6,"gold",{add:true});else if(b===1)spawnP(wx,wy,RR(4,9),RR(-1,1),RR(1,2),1.5,"dust",{})}}}
 accHUD+=dtReal;if(accHUD>=.25){accHUD=0;updateHUD()}
-accMM+=dtReal;if(accMM>=(G.skip?1:.5)){accMM=0;renderMinimap()}
+accMM+=dtReal;if(accMM>=(G.skip?1:G.lowMode?1:.5)){accMM=0;renderMinimap()}
 accSide+=dtReal;if(accSide>=(G.skip?2:1)){accSide=0;const sp=$("sidePanel");
 if(!sp.hidden&&!sp.matches(":hover")&&!sp.contains(document.activeElement))renderSide();
 const cp=$("controlPanel");if(G.tab==="control"&&!cp.hidden){if(G.skip)updateCtlLive();else if(G.ctlDirty&&!cp.matches(":hover")&&!cp.contains(document.activeElement))renderControl();else updateCtlLive()}}
