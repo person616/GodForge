@@ -23,10 +23,12 @@ Click a person for a full sheet: society and government, HP, mood, life span, fa
 ## Play
 
 Open [Godforge](https://person616.github.io/GodForge/) in a modern desktop or mobile browser. Your settings and saved worlds stay in that browser using local storage and IndexedDB.
+The +1 and +10 year controls each advance the simulation over about six seconds, with short batches to keep the page responsive.
 
 ## Development
 
 Open `index.html` directly in a browser, or serve this directory with any static web server. The game has no build step or runtime dependencies; Google Fonts are optional visual assets.
+Run the focused time-skip scheduler test with `node --test tests/skip-timing.test.js`.
 
 ## Deployment
 

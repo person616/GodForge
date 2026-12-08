@@ -37,8 +37,8 @@
          realms; armies fight in formation (shield walls, phalanxes, skirmish
          lines), flank, lay siege and hold their walls.
   Perf : seamless viewport compositor (chunk layers joined at integer offsets — no seams),
-         path result cache, halved combat cadence & single-pass village counts on fast-forward
-         (+10 years in well under 6s), visible construction scaffolds, factory smoke,
+         path result cache, paced 6-second time skips with coarser simulation steps,
+         visible construction scaffolds, factory smoke,
          gun muzzle flashes, car & jet sprites with shadows/contrails,
          opaque desynchronized canvas, dead-flag entity sweep (no O(n²) kills),
          per-unit sprite memoization, throttled y-sort, cached HUD nodes,
@@ -374,6 +374,7 @@ const unb64=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.lengt
 const ROMAN=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII","XIV","XV","XVI","XVII","XVIII","XIX","XX"];
 /* Calendar uses 365 in-game days per year; year duration remains unchanged. */
 const roman=n=>ROMAN[n-1]||String(n),DAYS_PER_YEAR=365,YEAR=200,DAY=YEAR/DAYS_PER_YEAR,LAVA_FLOW_MAX_TILES=48,LAVA_FLOW_DAYS=10,LAVA_COOL_DAYS=1,LAVA_ORE_CHANCE=.04;
+const SKIP_DURATION=6000;
 const curYear=()=>Math.floor(G.time/YEAR)+1,curDay=()=>Math.floor(G.time/DAY)+1,dayOfYear=()=>((curDay()-1)%DAYS_PER_YEAR)+1;
 
 /* 2 · ICONS */
@@ -1597,7 +1598,7 @@ if(PF.st[ni]!==ver||ng<PF.g[ni]){PF.st[ni]=ver;PF.g[ni]=ng;PF.from[ni]=cur;push(
 if(pathCache.size>900)pathCache.clear();pathCache.set(ck,null);return null}
 const pathQ=[];
 function requestPath(u,tx,ty){pathQ.push({u,tx,ty});u.state="pathing"}
-function processPaths(){let n=0;const budget=G.skip?(WA&&!WA.bad?5:2):(G.fps<45?3:6);while(pathQ.length&&n<budget){const r=pathQ.shift();n++;if(r.u._dead)continue;
+function processPaths(){let n=0;const budget=G.skip?(WA&&!WA.bad?12:5):(G.fps<45?3:6);while(pathQ.length&&n<budget){const r=pathQ.shift();n++;if(r.u._dead)continue;
 const p=findPath((r.u.x/T)|0,(r.u.y/T)|0,r.tx,r.ty,G.skip?260:(r.u.task==="road"?900:520));
 if(p){r.u.path=p;r.u.pi=0;if(r.u.state==="pathing")r.u.state="move"}else{r.u.task=null;r.u.state="idle";r.u.think=.8}}}
 
@@ -2584,7 +2585,7 @@ deserialize(s.data);log("info",`Time rewound — ${s.label}.`);announce("peace",
 function switchTimelineBranch(index){const target=G.branches[index];if(!target)return;const present={label:`Year ${curYear()} · before returning to ${target.label}`,data:serialize()};G.branches.splice(index,1);G.branches.unshift(present);if(G.branches.length>4)G.branches.length=4;G.undo=[];deserialize(target.data);log("info",`Timeline crossed into ${target.label}.`);announce("peace","TIMELINE BRANCHED",target.label);G.ctlDirty=true}
 function restoreEpoch(index){const target=G.undo[index];if(!target)return;G.branches.unshift({label:`Year ${curYear()} · future from ${target.label}`,data:serialize()});if(G.branches.length>4)G.branches.length=4;G.undo=G.undo.slice(0,index);deserialize(target.data);log("info",`History restored to ${target.label}.`);announce("peace","EPOCH RESTORED",target.label);G.ctlDirty=true}
 function skipYears(n){if(G.skip){toast("hourglass","Time is already hastening.","var(--amber)");return}
-pushUndo(`Before +${n} year${n>1?"s":""} (Year ${curYear()})`);const total=n*YEAR;G.skip={rem:total,total,n,fromYear:curYear()};
+pushUndo(`Before +${n} year${n>1?"s":""} (Year ${curYear()})`);const total=n*YEAR;G.skip={rem:total,total,n,fromYear:curYear(),startedAt:performance.now(),duration:SKIP_DURATION};
 G.paused=false;syncSim();$("skipOverlay").hidden=false;$("skipTitle").textContent=`HASTENING TIME · +${n} YEAR${n>1?"S":""}`;$("skipBar").style.width="0%";
 AU.whoosh();log("info",`The deity hastens time: +${n} years.`);G.ctlDirty=true;if(G.tab==="control")renderControl()}
 function stopSkip(){if(!G.skip)return;G.skip=null;$("skipOverlay").hidden=true;toast("hourglass","Time settles.","var(--cyan)");G.ctlDirty=true;if(G.tab==="control")renderControl()}
@@ -3285,9 +3286,8 @@ for(const v of G.villages)log("birth",`${v.name} founded by ${G.kingdoms[v.k].na
 /* 20 · MAIN LOOP */
 let lastT=0,acc=0,accFire=0,accLava=0,accFlood=0,accNat=0,accDip=0,accFront=0,accHUD=0,accMM=0,accSide=0,accSave=0,accVil=0,accSkipUI=0,accFx=0,accViz=0;
 function tick(dt=.1){G.tickN=(G.tickN||0)+1;
- /* heavy passes run every other sim-tick while time is fast-forwarded — halving their
-    cost at 2x/4x; combat cooldowns & arrows advance double on the ticks that run */
- const bucket=!((G.skip||G.speed>1)&&(G.tickN&1));if(bucket)bucketUnits();
+ /* Skip steps are coarser, so keep heavy passes running on each one. */
+ const bucket=G.skip||!(G.speed>1&&(G.tickN&1));if(bucket)bucketUnits();
  G.time+=dt;processPaths();if(bucket)combatTick(G.skip||G.speed<=1?dt:dt*2);
  accVil+=dt;if(accVil>=1){accVil=0;for(const v of[...G.villages])villageTick(v);updateKingdomAggregates()}
  accFire+=dt;if(accFire>=(G.skip?1:.3)){accFire=0;fireTick()}
@@ -3298,9 +3298,13 @@ function tick(dt=.1){G.tickN=(G.tickN||0)+1;
  accFront+=dt;if(accFront>=(G.skip?20:1)){accFront=0;scanFronts()}
  accFx+=dt;if(accFx>=(G.skip?1:.5)){accFx=0;bucketFx()}
  sweepDead()}
-function skipStep(){const step=Math.min(.2,G.skip.rem);tick(step);moveUnits(step);unitTimers(step);if(!(G.tickN&1))deerMove(step*2);carTick(step);jetTick(step);shipTick(step);tradeTick(step);G.skip.rem-=step}
+function skipTarget(skip,now){return skip.total*Math.min(1,Math.max(0,(now-skip.startedAt)/skip.duration))}
+function skipStep(){const step=Math.min(.5,G.skip.rem);tick(step);moveUnits(step);unitTimers(step);deerMove(step);carTick(step);jetTick(step);shipTick(step);tradeTick(step);G.skip.rem-=step}
 const skipMC=new MessageChannel();let skipRun=false;
-skipMC.port1.onmessage=()=>{if(!G.skip||G.skip.rem<=0){skipRun=false;return}const t0=performance.now();while(G.skip&&G.skip.rem>0&&performance.now()-t0<12)skipStep();if(G.skip&&G.skip.rem>0)skipMC.port2.postMessage(0);else skipRun=false};
+skipMC.port1.onmessage=()=>{const skip=G.skip;if(!skip||skip.rem<=0){skipRun=false;return}
+ const t0=performance.now(),target=skipTarget(skip,t0);let steps=0;
+ while(G.skip===skip&&skip.rem>0&&skip.total-skip.rem<target&&performance.now()-t0<4&&steps<8){skipStep();steps++}
+ if(G.skip===skip&&skip.rem>0&&skip.total-skip.rem<target)skipMC.port2.postMessage(0);else skipRun=false};
 function skipKick(){if(!skipRun&&G.skip&&G.skip.rem>0){skipRun=true;skipMC.port2.postMessage(0)}}
 function frame(t){requestAnimationFrame(frame);const dtReal=Math.min(.05,(t-lastT)/1000||.016);lastT=t;G.fps=lerp(G.fps,1/Math.max(dtReal,.001),.06);
 if(S.quality==="auto"){if(G.fps<42&&!G.lowMode){G.lowTimer+=dtReal;if(G.lowTimer>4){G.lowMode=true;resize();toast("activity","Performance mode engaged — smoothness preserved.","var(--amber)")}}else G.lowTimer=Math.max(0,G.lowTimer-dtReal)}
