@@ -20,6 +20,10 @@ Trade starts in the tribal era. Coastal villages build a small **pier** and send
 
 Click a person for a full sheet: society and government, HP, mood, life span, faith, two personality traits, home town, birth year, parent, children and kills. Click claimed ground to see the land report plus a card for the society that owns it (government and ruler, population mix, mood, era, resources, belief, relations). Unclaimed ground reports terrain, biome, climate, movement, wildlife, ore and the nearest town.
 
+## Historical civilizations
+
+The Civilians tab can found ten ready-made realms — Egypt, Sparta, Athens, Rome, Vikings, Feudal France, the Mongol Horde, Industrial Britain, the Modern USA and a Star Federation — each with its own capital, government, era, army and colors. Place them close together and they will fight.
+
 ## Play
 
 Open [Godforge](https://person616.github.io/GodForge/) in a modern desktop or mobile browser. Your settings and saved worlds stay in that browser using local storage and IndexedDB.
