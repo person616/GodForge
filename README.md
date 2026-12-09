@@ -2,7 +2,7 @@
 
 A single-file pixel-art god sandbox. Shape worlds, raise kingdoms, start wars, and watch civilizations rise and fall.
 
-Worlds run as long-lived simulations: procedural plate boundaries shape terrain and elevation, ocean-current patterns influence climate zones, and industry, forests, and fire shift climate over time. Weather changes habitats and harvests; custom species adapt under stress or go extinct, while predators interact with prey.
+Worlds run as long-lived simulations: procedural plate boundaries shape terrain and elevation, ocean-current patterns influence climate zones, and industry, forests, and fire shift climate over time. Weather brings rain and winter snow, with no random weather lightning or wildfires; custom species adapt under stress or go extinct, while predators interact with prey.
 
 Societies progress from Tribal through Medieval, Industrial, Modern, and Futuristic eras. Control supports historical epoch restores, alternate future branches, and a cause-and-effect ledger comparing population, societies, technology, wildlife, and custom-species counts since player interventions. The Settings tab includes a species/pantheon/codex editor, artifact naming, and portable JSON world export/import. `window.GodForge` exposes a small v1 browser modding API for registering species, biomes, eras, pantheons, and historical entries.
 
@@ -32,7 +32,7 @@ The +1 and +10 year controls each advance the simulation over about six seconds,
 ## Development
 
 Open `index.html` directly in a browser, or serve this directory with any static web server. The game has no build step or runtime dependencies; Google Fonts are optional visual assets.
-Run the focused time-skip scheduler test with `node --test tests/skip-timing.test.js`.
+Run the focused tests with `node --test`.
 
 ## Deployment
 
