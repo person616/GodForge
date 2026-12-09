@@ -94,6 +94,7 @@ input,textarea{user-select:text}
 #vignette{position:fixed;inset:0;pointer-events:none;z-index:1;
 background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(4,6,14,.5) 100%),
 linear-gradient(180deg,rgba(5,8,18,.72),transparent 90px),linear-gradient(0deg,rgba(5,8,18,.55),transparent 140px)}
+#lightingCanvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
 .row{display:flex;align-items:center;gap:8px}
 .glass{background:linear-gradient(160deg,rgba(21,30,60,.93),rgba(10,15,33,.95));border:1px solid rgba(122,152,255,.2);
 box-shadow:0 12px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(180,200,255,.12);backdrop-filter:blur(9px)}
@@ -292,6 +293,7 @@ button:focus-visible,[data-tip]:focus-visible,select:focus-visible,input:focus-v
 <body>
 <canvas id="cv"></canvas>
 <div id="vignette"></div>
+<canvas id="lightingCanvas" aria-hidden="true"></canvas>
 <header id="topbar">
   <div class="row" style="gap:9px;flex:none">
     <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" fill="#f2c14e"/><circle cx="12" cy="12" r="8.6" stroke="#f2c14e" stroke-dasharray="2.5 3" opacity=".7"/><g stroke="#ffdf8e" stroke-width="1.6" stroke-linecap="round"><path d="M12 1.5v2.4M12 20.1v2.4M1.5 12h2.4M20.1 12h2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M19.4 4.6l-1.7 1.7M6.3 17.7l-1.7 1.7"/></g></svg>
@@ -623,8 +625,9 @@ const SCENARIOS=[["standard","Standard · pristine world"],["blank","Blank · si
 const SCEN_DESC={standard:"An untouched world of wild herds and rich ore. No kingdom rises on its own — seed your own civilizations from the Civilians tab.",blank:"A pristine, silent world — no civilizations and no wildlife. Life is yours to seed.",worldwar:"The land is quiet, but every realm you found will be born mistrustful and quick to anger.",paradise:"Fertile, blessed ground — realms you found grow swift and friendly toward one another.",invasion:"Omens darken the sky — dragons and the walking dead stalk the young world.",clans:"A wild, divided land — found many small realms and let them contend.",duel:"Two rival powers spawn on opposite ends of the world as sworn enemies — the Divine Duel of the Ages.",totalwar:"Four powers spawn armed and mistrustful — banners rise, borders harden and total war begins from day one.",armada:"An island world of boatyards and warships: four coastal powers spawn and race for the sea lanes."};
 const NUKES={nuke_t:{label:"Tactical",r:8,desc:"Radius 8 · vaporizes a village block",icon:"bomb"},nuke_s:{label:"Strategic",r:14,desc:"Radius 14 · erases towns & front lines",icon:"radiation"},
 nuke_n:{label:"Neutron",r:12,desc:"Radius 12 · kills all life, spares buildings",icon:"atom"},nuke_a:{label:"Apocalypse",r:22,desc:"Radius 22 · continent-scale extinction",icon:"mushroom"}};
-const S={quality:"auto",cap:800,borders:true,fronts:true,names:true,minimap:true,clouds:true,night:true,shake:true,blur:true,autosave:true,sound:true,arcs:true,kings:true,seasons:true,weather:true};
+const S={quality:"auto",cap:800,borders:true,fronts:true,names:true,minimap:true,clouds:true,night:true,shake:true,blur:true,autosave:true,sound:true,arcs:true,kings:true,seasons:true,weather:true,accelGraphics:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem("gf_settings")||"{}"))}catch(e){}
+S.accelGraphics=S.accelGraphics===true;
 AU.on=S.sound;
 const G={seed:0,W:200,H:140,tiles:null,variant:null,elevation:null,plates:null,plateCount:0,claim:null,road:null,roadEra:null,kingdoms:[],villages:[],vMap:new Map(),units:[],deer:[],ores:[],wars:[],planet:null,
 religions:[],nextRel:1,cars:[],jets:[],fish:[],ships:[],trades:[],tradeRel:{},
@@ -633,7 +636,7 @@ time:0,speed:1,paused:false,nextId:1,worldName:"",landCenter:{x:800,y:560},cam:{
 shake:0,flash:0,flashC:"255,255,255",tool:"inspect",tab:"create",brush:3,lastSpecies:"human",sel:null,hover:null,fps:60,lowMode:false,lowTimer:0,
 wind:{x:.6,y:.2},groups:{},lastSave:null,dirtyT:new Set(),dirtyB:new Set(),dirtyS:new Set(),undo:[],branches:[],causes:[],customSpecies:[],customBiomes:[],customEras:[],codex:[],pantheon:[],artifacts:[],skip:null,pickSlot:null,ctrl:{a:null,b:null},
 ctlDirty:true,deadCount:0,tornadoes:[],flood:new Map(),vUnits:new Map(),kSol:{},q:{done:{},seen:{}},qc:{},hist:[],wonders:[],cells:[],season:-1,dirQ:[],director:false,dirHold:0,accQuest:0,plague:null,omen:null,plagueSeq:0,scenario:"standard",archetype:"continents",climate:"temperate"};
-let cv,ctx,mm,mmx,dpr=1,cw=0,ch=0,oceanPattern=null,oceanPatC=null,lastSortT=0;
+let cv,ctx,lightCv,lightCtx,lightDpr=1,lightVisible=false,mm,mmx,dpr=1,cw=0,ch=0,oceanPattern=null,oceanPatC=null,lastSortT=0;
 const CHUNK=16,CHPX=CHUNK*T;
 const CH={list:[],nx:0,ny:0};
 let viewC=null,viewX=null,viewW=0,viewH=0,bakeEpoch=0,viewSig="",viewContent=-1,lastViewBuild=0;
@@ -713,8 +716,31 @@ function nearVillage(tx,ty,r){let best=-1,bd=r*r;for(const v of G.villages){cons
 function suitable(tx,ty){if(!inB(tx,ty))return false;const t=G.tiles[idx(tx,ty)];return(t===TT.GRASS||t===TT.FOREST||t===TT.SAND||t===TT.STONE)&&!G.structs.has(idx(tx,ty))}
 
 /* 6 · SPRITES & BAKING */
-const tileSpr=[],structSpr=new Map(),unitSpr=new Map(),softSpr={};let flameSpr=[],lavaSpr=[],cloudSpr=null,deerSpr=null,sheepSpr=null,wolfSpr=null,bearSpr=null;
+const tileSpr=[],structSpr=new Map(),unitSpr=new Map(),softSpr={};let flameSpr=[],lavaSpr=[],cloudSpr=null,deerSpr=null,sheepSpr=null,wolfSpr=null,bearSpr=null,tileDetailSpr=null;
 function mkC(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return c}
+function buildTileDetailCache(){if(tileDetailSpr)return;const size=T*4;tileDetailSpr=Array.from({length:11},()=>[]);
+for(let t=0;t<11;t++)for(let v=0;v<4;v++){const c=mkC(size,size),x=c.getContext("2d"),r=mulberry32(0x51f15e+t*977+v*131),line=(color,width,fn)=>{x.strokeStyle=color;x.lineWidth=width;x.beginPath();fn();x.stroke()};
+if(t===TT.DEEP||t===TT.WATER){for(let q=0;q<5;q++){const y=3+r()*(size-6),a=2+r()*8,b=size-2-r()*8;line(q%2?"rgba(167,218,237,.18)":"rgba(7,28,48,.22)",.55,()=>{x.moveTo(a,y);x.bezierCurveTo(a+5,y-2,b-5,y+2,b,y)})}
+for(let q=0;q<3;q++){const px=5+r()*(size-10),py=5+r()*(size-10);x.fillStyle="rgba(226,249,255,.28)";x.fillRect(px,py,.7,.7)}}
+else if(t===TT.SAND){for(let q=0;q<18;q++){x.fillStyle=q%3?"rgba(112,82,43,.12)":"rgba(255,244,198,.34)";x.fillRect(2+r()*(size-4),2+r()*(size-4),.65,.65)}
+for(let q=0;q<3;q++){const y=6+r()*(size-12);line("rgba(168,133,77,.14)",.45,()=>{x.moveTo(2,y);x.quadraticCurveTo(size*.5,y+(r()-.5)*3,size-2,y+(r()-.5)*2)})}}
+else if(t===TT.GRASS||t===TT.FOREST){for(let q=0;q<(t===TT.FOREST?14:20);q++){const px=2+r()*(size-4),py=2+r()*(size-4),h=1+r()*2;x.fillStyle=q%3?"rgba(21,83,44,.16)":"rgba(205,235,142,.24)";x.fillRect(px,py,.55,h)}
+for(let q=0;q<4;q++){const px=3+r()*(size-6),py=3+r()*(size-6);line("rgba(214,243,156,.22)",.45,()=>{x.moveTo(px,py+2);x.quadraticCurveTo(px+1,py,px+2,py-1)})}}
+else if(t===TT.MOUNT||t===TT.STONE||t===TT.ASH||t===TT.CRATER){for(let q=0;q<5;q++){const y=4+q*5+r()*2,a=1+r()*5,b=size-1-r()*5;line(q%2?"rgba(19,24,34,.2)":"rgba(235,240,247,.2)",.65,()=>{x.moveTo(a,y);x.lineTo(a+5,y-.5);x.lineTo(b-4,y+.6);x.lineTo(b,y)})}
+for(let q=0;q<5;q++){x.fillStyle=q%2?"rgba(24,28,39,.2)":"rgba(245,248,255,.24)";x.fillRect(2+r()*(size-4),2+r()*(size-4),1+r(),.55)}}
+else if(t===TT.SNOW){for(let q=0;q<12;q++){const px=2+r()*(size-4),py=2+r()*(size-4);x.fillStyle=q%2?"rgba(111,146,183,.13)":"rgba(255,255,255,.45)";x.fillRect(px,py,.7,.7)}
+for(let q=0;q<3;q++){const y=4+r()*(size-8);line("rgba(135,165,198,.14)",.5,()=>{x.moveTo(3,y);x.quadraticCurveTo(size*.5,y-1,size-3,y+.5)})}}
+else if(t===TT.LAVA){for(let q=0;q<4;q++){const y=4+r()*(size-8),x0=3+r()*(size-10);line("rgba(255,240,156,.42)",.7,()=>{x.moveTo(x0,y);x.lineTo(x0+2,y-2);x.lineTo(x0+4,y-.6);x.lineTo(x0+7,y-2)})}}
+tileDetailSpr[t].push(c)}}
+function rebuildStructureCacheMode(){structSpr.clear();if(G.tiles)for(const ch of CH.list){bakeChunkS(ch);ch.dS=!1}viewSig="";viewContent=-1}
+function refreshAcceleratedCaches(active){if(active)buildTileDetailCache();else tileDetailSpr=null;rebuildStructureCacheMode()}
+function drawAcceleratedDetails(tx0,ty0,tx1,ty1){if(!tileDetailSpr||!G.variant)return;ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=.56;
+for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const i=idx(x,y),tile=tileDetailSpr[G.tiles[i]];if(tile)ctx.drawImage(tile[G.variant[i]],x*T,y*T,T,T)}
+ctx.restore();ctx.imageSmoothingEnabled=false}
+function drawAcceleratedStructures(tx0,ty0,tx1,ty1){const seen=new Set();for(let y=Math.max(0,ty0-6);y<=ty1;y++)for(let x=Math.max(0,tx0-2);x<=Math.min(G.W-1,tx1+2);x++){const s=G.structs.get(idx(x,y));if(!s||seen.has(s))continue;seen.add(s);
+const k=s.k!=null&&s.k>=0?G.kingdoms[s.k]:null,vv=s.v!=null?getVillage(s.v):null,era=vv?vv.techEra|0:0,
+type=s.type==="ore"?(s.ore&&s.ore.sub==="gold"?"oreGold":s.ore&&s.ore.sub==="gem"?"oreGem":"ore"):s.type,spr=getStructSpr(type,k?k.color:"#9aa3b8",era),ss=spr.pixelScale||1;
+ctx.drawImage(spr,s.x*T-(spr.dx||0),s.y*T-spr.oy,spr.width/ss,spr.height/ss)}}
 function makeTileSprites(){
 const P={0:["#12304e","#0e2740","#1a3c60"],1:["#1d5a8a","#175079","#2a6ba6"],2:["#e2c988","#d4b877","#f0dc9f"],3:["#55a344","#4c9639","#63b352"],4:["#55a344","#2f7a36","#3f9445"],5:["#8d93a1","#7c8290","#9ba1af"],6:["#6e7482","#5d6371","#828896"],7:["#dfe6f0","#c3cddd","#f4f7fc"],8:["#4a453f","#3d3934","#585249"],9:["#2e2a26","#242119","#443e36"],10:["#d84e12","#ff9a2e","#ffd23e"]};
 for(let t=0;t<=10;t++){tileSpr[t]=[];for(let v=0;v<4;v++){const c=mkC(T,T),x=c.getContext("2d"),p=P[t],rr=mulberry32(t*97+v*13);
@@ -817,8 +843,8 @@ const seen=new Set();
 for(let gy=ch.y0-2;gy<ch.y0+CHUNK+2;gy++)for(let gx=ch.x0-2;gx<ch.x0+CHUNK+2;gx++){if(!inB(gx,gy))continue;
 const s=G.structs.get(idx(gx,gy));if(!s||seen.has(s))continue;seen.add(s);
 const k=s.k!=null&&s.k>=0?G.kingdoms[s.k]:null,vv=s.v!=null?getVillage(s.v):null,era=vv?vv.techEra|0:0,
-otype=s.type==="ore"?(s.ore&&s.ore.sub==="gold"?"oreGold":s.ore&&s.ore.sub==="gem"?"oreGem":"ore"):s.type,spr=getStructSpr(otype,k?k.color:"#9aa3b8",era);
-x.drawImage(spr,s.x*T-ch.x0*T-(spr.dx||0),s.y*T-ch.y0*T-spr.oy)}}
+otype=s.type==="ore"?(s.ore&&s.ore.sub==="gold"?"oreGold":s.ore&&s.ore.sub==="gem"?"oreGem":"ore"):s.type,spr=getStructSpr(otype,k?k.color:"#9aa3b8",era),ss=spr.pixelScale||1;
+if(!S.accelGraphics)x.drawImage(spr,s.x*T-ch.x0*T-(spr.dx||0),s.y*T-ch.y0*T-spr.oy,spr.width/ss,spr.height/ss)}}
 function getStructSpr(type,color,era){if(type==="ziggurat")type="temple";era=clamp(era|0,0,6);const key=type+color+"|"+era;if(structSpr.has(key))return structSpr.get(key);
 const big=structSize(type)>1,tw=big?16:8,base=big?16:8;
 let h=base;
@@ -834,10 +860,10 @@ else if(type==="ziggurat")h=26;else if(type==="palace")h=28;else if(type==="stor
 else if(type==="canal")h=8;else if(type==="wall")h=[9,9,9,9,10,10,11][era];
 else if(type==="aqueduct")h=12;else if(type==="workshop")h=[13,13,13,15,17,18,19][era];else if(type==="warcamp")h=13;else if(type==="tradepost")h=14;
 const dock=type==="harbor"||type==="pier"?5:0;
-const scale=big?(structSize(type)===3?1.5:1):1,hh=h*scale;
+const scale=big?(structSize(type)===3?1.5:1):1,hh=h*scale,pixelScale=S.accelGraphics?3:1;
 const pad=big?8*scale:4;
-const c=mkC(tw*scale+pad,hh);c.oy=hh-base*scale-dock;c.dx=pad/2;const x=c.getContext("2d");
-x.translate(pad/2,hh-base*scale-dock);x.scale(scale,scale);
+const c=mkC(Math.ceil((tw*scale+pad)*pixelScale),Math.ceil(hh*pixelScale));c.oy=hh-base*scale-dock;c.dx=pad/2;c.pixelScale=pixelScale;const x=c.getContext("2d");
+x.scale(pixelScale,pixelScale);x.translate(pad/2,hh-base*scale-dock);x.scale(scale,scale);
 const dark=shade(color,.55),lite=shade(color,1.3);
 const F=(a,b,ww,hh,col)=>{x.fillStyle=col;x.fillRect(a,b,ww,hh)};
 const poly=(pts,col)=>{x.fillStyle=col;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)x.lineTo(pts[i][0],pts[i][1]);x.closePath();x.fill()};
@@ -1440,6 +1466,8 @@ poly([[3.3,7],[4,3.9],[5,7]],"#7fd4ff");
 poly([[4,3.9],[4.6,4.7],[4.6,7],[4.2,7]],"#a8e4ff");
 poly([[5.3,7.1],[6,5],[6.8,7.1]],"#5db8e0");
 F(4.05,4.1,.45,.45,"#fff")}
+if(S.accelGraphics){const rr=mulberry32(type.length*977+era*131+(color.charCodeAt(1)||0));x.save();x.globalAlpha=.16;x.strokeStyle=["house","farm","windmill","ranch","harbor","pier","store","granary","tavern","tradepost"].includes(type)?"#f2d5a0":"#dce4ef";x.lineWidth=.28;
+for(let i=0;i<12;i++){const y=1+rr()*Math.max(1,base-2),a=1+rr()*Math.max(1,tw-3),b=Math.min(tw-1,a+1+rr()*4);x.beginPath();x.moveTo(a,y);x.quadraticCurveTo((a+b)/2,y+(rr()-.5)*.8,b,y);x.stroke()}x.restore()}
 structSpr.set(key,c);return c}
 
 function bakeAll(){for(const o of G.ores){const j=idx(o.x,o.y);if(!G.structs.has(j))G.structs.set(j,{type:"ore",x:o.x,y:o.y,k:-1,ore:o})}
@@ -3120,8 +3148,61 @@ mm.addEventListener("pointerdown",e=>{mmDrag=true;mm.setPointerCapture(e.pointer
 window.addEventListener("resize",()=>{resize();clampCam()});window.addEventListener("pointerdown",()=>AU.ensure(),{once:true})}
 
 /* 17 · RENDER */
-function resize(){dpr=Math.min(window.devicePixelRatio||1,(G.lowMode&&!G.director)?1:1.5);cw=window.innerWidth;ch=window.innerHeight;
-cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);if(ctx&&!oceanPattern)oceanPattern=ctx.createPattern(oceanPatC,"repeat")}
+function resize(){dpr=Math.min(window.devicePixelRatio||1,(G.lowMode&&!G.director)?1:1.5);lightDpr=window.devicePixelRatio||1;cw=window.innerWidth;ch=window.innerHeight;
+cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr);lightCv.width=Math.round(cw*lightDpr);lightCv.height=Math.round(ch*lightDpr);lightVisible=false;
+if(ctx&&!oceanPattern)oceanPattern=ctx.createPattern(oceanPatC,"repeat")}
+function clearLightingPass(){if(!lightCtx||!lightVisible)return;lightCtx.setTransform(1,0,0,1,0,0);lightCtx.clearRect(0,0,lightCv.width,lightCv.height);lightVisible=false}
+function renderLightingPass(now,cam,shx,shy,vx0,vy0,vx1,vy1,tx0,ty0,tx1,ty1){
+if(!lightCtx||!G.tiles)return;lightCtx.setTransform(1,0,0,1,0,0);lightCtx.clearRect(0,0,lightCv.width,lightCv.height);lightVisible=true;
+lightCtx.setTransform(lightDpr*cam.z,0,0,lightDpr*cam.z,lightDpr*(cw/2-cam.x*cam.z+shx),lightDpr*(ch/2-cam.y*cam.z+shy));
+lightCtx.imageSmoothingEnabled=true;lightCtx.beginPath();lightCtx.rect(vx0,vy0,vx1-vx0,vy1-vy0);lightCtx.clip();
+const dayP=(G.time%90)/90,night=S.night?Math.max(0,Math.sin((dayP-.45)*TAU))*.3:0,season=S.seasons?seasonOf():-1;
+lightCtx.globalCompositeOperation="source-over";
+if(night>.01){lightCtx.fillStyle=`rgba(18,28,66,${night*.12})`;lightCtx.fillRect(vx0,vy0,vx1-vx0,vy1-vy0)}
+else{lightCtx.fillStyle=season===2?"rgba(255,154,83,.025)":season===3?"rgba(135,174,255,.035)":"rgba(255,219,158,.018)";lightCtx.fillRect(vx0,vy0,vx1-vx0,vy1-vy0)}
+if(night<.02){for(let i=0;i<2;i++){const sx=cam.x+(i-.35)*cw/cam.z*.24,ex=sx+cw/cam.z*.42,beam=lightCtx.createLinearGradient(sx,vy0,ex,vy1);
+beam.addColorStop(0,"rgba(255,224,171,.035)");beam.addColorStop(1,"rgba(255,224,171,0)");lightCtx.fillStyle=beam;
+lightCtx.beginPath();lightCtx.moveTo(sx-16,vy0);lightCtx.lineTo(sx+16,vy0);lightCtx.lineTo(ex+54,vy1);lightCtx.lineTo(ex-54,vy1);lightCtx.closePath();lightCtx.fill()}}
+const lit=[];
+const addLight=(x,y,r,rgb,power)=>{if(x<vx0-r||x>vx1+r||y<vy0-r||y>vy1+r)return;lit.push({x,y,r,rgb,power})};
+lightCtx.filter="blur(2px)";lightCtx.fillStyle="rgba(3,6,15,.16)";
+for(let y=ty0;y<=ty1;y++)for(let x=tx0;x<=tx1;x++){const i=idx(x,y),tile=G.tiles[i];
+if(tile===TT.MOUNT||tile===TT.SNOW){lightCtx.beginPath();lightCtx.ellipse(x*T+9,y*T+11,7,2.4,.24,0,TAU);lightCtx.fill()}
+else if(tile===TT.FOREST&&h2(x,y)>.52){lightCtx.beginPath();lightCtx.ellipse(x*T+10,y*T+11,6,1.8,.24,0,TAU);lightCtx.fill()}
+if(tile===TT.WATER&&h2(x,y)>.91&&((x+y+(now*2|0))%3===0))addLight(x*T+4,y*T+4,13,"119,222,255",.11);
+else if(tile===TT.SNOW&&h2(x+31,y-17)>.94)addLight(x*T+4,y*T+4,10,"184,218,255",.08)}
+for(const v of G.villages)for(const h of v.houses){if(h.x<tx0-4||h.x>tx1+4||h.y<ty0-4||h.y>ty1+4)continue;
+lightCtx.beginPath();lightCtx.ellipse(h.x*T+6,h.y*T+9,10,3,0,0,TAU);lightCtx.fill();lightCtx.beginPath();lightCtx.ellipse(h.x*T+11,h.y*T+12,12,2.4,.12,0,TAU);lightCtx.fill();
+const emissive=h.type==="temple"||h.type==="shrine"||h.type==="cathedral"||h.type==="monument"||h.type==="palace"||h.type==="powerplant";
+if(emissive)addLight(h.x*T+4,h.y*T+3,night>.02?52:30,h.type==="powerplant"?"126,211,255":"255,192,103",night>.02?.22:.1);
+else if(night>.02&&(h.type==="house"||h.type==="hall"))addLight(h.x*T+4,h.y*T+4,32,"255,185,104",night*.72)}
+for(const u of G.units){if(u._dead||u.x<vx0-24||u.x>vx1+24||u.y<vy0-28||u.y>vy1+28)continue;
+lightCtx.beginPath();lightCtx.ellipse(u.x,u.y+2,u.mon==="dragon"?9:4.5,1.7,0,0,TAU);lightCtx.fill()}
+for(const d of G.deer){if(d.x<vx0-18||d.x>vx1+18||d.y<vy0-18||d.y>vy1+18)continue;lightCtx.beginPath();lightCtx.ellipse(d.x,d.y+2,5,1.5,0,0,TAU);lightCtx.fill()}
+for(const car of G.cars){if(car.x<vx0-20||car.x>vx1+20||car.y<vy0-20||car.y>vy1+20)continue;lightCtx.beginPath();lightCtx.ellipse(car.x,car.y+4,9,2,0,0,TAU);lightCtx.fill()}
+for(const jet of G.jets){if(jet.x<vx0-22||jet.x>vx1+22||jet.y<vy0-22||jet.y>vy1+22)continue;lightCtx.beginPath();lightCtx.ellipse(jet.x,jet.y+7,10,2,0,0,TAU);lightCtx.fill()}
+for(const ship of G.ships){if(ship.x<vx0-22||ship.x>vx1+22||ship.y<vy0-22||ship.y>vy1+22)continue;lightCtx.beginPath();lightCtx.ellipse(ship.x,ship.y+5,10,2,0,0,TAU);lightCtx.fill()}
+lightCtx.filter="none";lightCtx.globalCompositeOperation="lighter";
+const glow=(x,y,r,rgb,power)=>{const outer=lightCtx.createRadialGradient(x,y,0,x,y,r*1.55);outer.addColorStop(0,`rgba(${rgb},${power*.22})`);outer.addColorStop(.42,`rgba(${rgb},${power*.08})`);outer.addColorStop(1,`rgba(${rgb},0)`);
+lightCtx.fillStyle=outer;lightCtx.fillRect(x-r*1.55,y-r*1.55,r*3.1,r*3.1);
+const g=lightCtx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${power})`);g.addColorStop(.24,`rgba(${rgb},${power*.42})`);g.addColorStop(1,`rgba(${rgb},0)`);
+lightCtx.fillStyle=g;lightCtx.fillRect(x-r,y-r,r*2,r*2);
+const bx=x+Math.min(10,r*.16),by=y+Math.min(14,r*.24),br=r*.68,b=lightCtx.createRadialGradient(bx,by,0,bx,by,br);b.addColorStop(0,`rgba(${rgb},${power*.2})`);b.addColorStop(1,`rgba(${rgb},0)`);lightCtx.fillStyle=b;lightCtx.fillRect(bx-br,by-br,br*2,br*2)};
+for(const[i]of G.fires){const x=i%G.W,y=(i/G.W)|0;if(x<tx0-6||x>tx1+6||y<ty0-6||y>ty1+6)continue;const flicker=.88+.12*Math.sin(now*13+i);addLight(x*T+4,y*T+3,42,"255,105,42",.32*flicker)}
+for(const[i]of G.lava){const x=i%G.W,y=(i/G.W)|0;if(x<tx0-7||x>tx1+7||y<ty0-7||y>ty1+7)continue;addLight(x*T+4,y*T+4,56,"255,92,35",.3)}
+for(const b of G.bolts){if(!b.pts||b.pts.length<2)continue;lightCtx.shadowColor="rgba(121,205,255,.8)";lightCtx.shadowBlur=18;lightCtx.strokeStyle="rgba(139,220,255,.38)";lightCtx.lineWidth=7;lightCtx.beginPath();b.pts.forEach(([x,y],i)=>i?lightCtx.lineTo(x,y):lightCtx.moveTo(x,y));lightCtx.stroke();lightCtx.shadowBlur=0;for(const[x,y]of b.pts)addLight(x,y,34,"137,216,255",.28)}
+for(const e of G.effects){let rgb=null,r=0,power=0;
+if(e.type==="shock"){rgb="255,164,92";r=clamp(e.r1*(e.t/e.dur)*.32,24,110);power=Math.max(0,1-e.t/e.dur)*.28}
+else if(e.type==="fireball"||e.type==="breath"){rgb="255,112,43";r=38;power=.34}
+else if(e.type==="meteor"){rgb="255,180,69";r=42;power=.38}
+else if(e.type==="muzzle"){rgb="255,213,132";r=22;power=.24}
+else if(e.type==="bomb"||e.type==="missile"){rgb="255,138,67";r=30;power=.2}
+if(rgb)addLight(e.x,e.y,r,rgb,power)}
+for(const w of G.wonders){if(w.x<tx0-8||w.x>tx1+8||w.y<ty0-8||w.y>ty1+8)continue;addLight(w.x*T+4,w.y*T+4,62,"255,211,125",.3)}
+for(const a of G.artifacts){if(a.x<tx0-8||a.x>tx1+8||a.y<ty0-8||a.y>ty1+8)continue;addLight(a.x*T+4,a.y*T+4,30,"255,220,139",.18)}
+for(const l of lit)glow(l.x,l.y,l.r,l.rgb,l.power);
+lightCtx.globalCompositeOperation="source-over";lightCtx.globalAlpha=1;lightCtx.filter="none";lightCtx.shadowBlur=0
+}
 function drawArcs(now){if(!S.arcs)return;const ks=G.kingdoms.filter(k=>k.alive);
 for(let i=0;i<ks.length;i++)for(let j=i+1;j<ks.length;j++){const a=ks[i],b=ks[j],war=a.wars.has(b.id),ally=getRel(a,b)>65;if(!war&&!ally)continue;
 const va=capital(a),vb=capital(b);if(!va||!vb)continue;const ax=va.x*T+4,ay=va.y*T+4,bx=vb.x*T+4,by=vb.y*T+4,mx=(ax+bx)/2,my=(ay+by)/2,dx=bx-ax,dy=by-ay,len=Math.sqrt(dx*dx+dy*dy)||1,px=-dy/len,py=dx/len,lift=Math.min(60,len*.18),cx2=mx+px*lift,cy2=my+py*lift;
@@ -3154,6 +3235,7 @@ if(S.borders)for(const ch of vis)viewX.drawImage(ch.bord,ch.x0*T-vwx,ch.y0*T-vwy
 for(const ch of vis)viewX.drawImage(ch.str,ch.x0*T-vwx,ch.y0*T-vwy);const amb=ambientTint();if(amb){viewX.fillStyle=amb;viewX.fillRect(0,0,vww,vwh)}}}
 ctx.drawImage(viewC,0,0,vww,vwh,vwx,vwy,vww,vwh);
 const tx0=Math.max(0,(vx0/T)|0),ty0=Math.max(0,(vy0/T)|0),tx1=Math.min(G.W-1,(vx1/T)|0),ty1=Math.min(G.H-1,(vy1/T)|0);
+if(S.accelGraphics){drawAcceleratedDetails(tx0,ty0,tx1,ty1);drawAcceleratedStructures(tx0,ty0,tx1,ty1)}
 /* unit render tier — full sprites when few & close, color dots when the field is packed.
    Counting pass is a cheap O(n) sweep; the tier gates arcs/rings/carry-dots and,
    at the far extreme, replaces sprite blits with one fillRect per soul. */
@@ -3192,7 +3274,7 @@ ctx.globalAlpha=.5;ctx.fillStyle=kc?kc.color:"#c9a86a";ctx.fillRect(px2,py2+s*(1
 ctx.strokeStyle="#c9a86a";ctx.lineWidth=1;ctx.strokeRect(px2+.5,py2+.5,s-1,s-1);
 ctx.beginPath();ctx.moveTo(px2,py2);ctx.lineTo(px2+s,py2+s);ctx.moveTo(px2+s,py2);ctx.lineTo(px2,py2+s);ctx.stroke();
 ctx.fillStyle="rgba(10,12,20,.6)";ctx.fillRect(px2,py2-3.4,s,2);ctx.fillStyle="#ffd76a";ctx.fillRect(px2,py2-3.4,s*pr,2);
-if(pr>.12){const sp=getStructSpr(p.type,kc?kc.color:"#9aa3b8",v.techEra|0),sh=Math.max(1,sp.height*pr);ctx.drawImage(sp,0,sp.height-sh,sp.width,sh,px2-(sp.dx||0),py2-sp.oy+sp.height-sh,sp.width,sh)}
+if(pr>.12){const sp=getStructSpr(p.type,kc?kc.color:"#9aa3b8",v.techEra|0),ss=sp.pixelScale||1,sh=Math.max(1,sp.height*pr),dh=sh/ss;ctx.drawImage(sp,0,sp.height-sh,sp.width,sh,px2-(sp.dx||0),py2-sp.oy+sp.height/ss-dh,sp.width/ss,dh)}
 if(R()<.1)burst(px2+s/2,py2+s/2,"dust",1,14)}
 for(const v of G.villages){if(v.x*T<vx0-90||v.x*T>vx1+90||v.y*T<vy0-90||v.y*T>vy1+90)continue;for(const h of v.houses){if(h.type!=="windmill")continue;
 const hx=h.x*T+12.6,hy=h.y*T+3.6,a=now*(.8+Math.abs(G.wind.x)*.5)+h.x;for(let q=0;q<4;q++){const an=a+q*Math.PI/2,c=Math.cos(an),sn=Math.sin(an);ctx.strokeStyle="#6b4a2a";ctx.lineWidth=.9;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+c*7.4,hy+sn*7.4);ctx.stroke();
@@ -3350,7 +3432,8 @@ ctx.globalAlpha=1;ctx.strokeStyle=col;ctx.lineWidth=1.3;ctx.beginPath();ctx.move
 if(!ok){ctx.strokeStyle="#ff5d6c";ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(sx-7,sy-7);ctx.lineTo(sx+7,sy+7);ctx.moveTo(sx+7,sy-7);ctx.lineTo(sx-7,sy+7);ctx.stroke()}ctx.restore()}
 else if(G.tool!=="inspect"&&G.tool!=="pan"){ctx.strokeStyle=td?td.c:"#f2c14e";ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(hx,hy,7,0,TAU);ctx.stroke();
 ctx.beginPath();ctx.moveTo(hx-11,hy);ctx.lineTo(hx-4,hy);ctx.moveTo(hx+4,hy);ctx.lineTo(hx+11,hy);ctx.moveTo(hx,hy-11);ctx.lineTo(hx,hy-4);ctx.moveTo(hx,hy+4);ctx.lineTo(hx,hy+11);ctx.stroke()}}
-ctx.setTransform(dpr,0,0,dpr,0,0);if(G.flash>.005){ctx.fillStyle=`rgba(${G.flashC},${G.flash})`;ctx.fillRect(0,0,cw,ch);G.flash=Math.max(0,G.flash-dtReal*2.2)}}
+ctx.setTransform(dpr,0,0,dpr,0,0);if(G.flash>.005){ctx.fillStyle=`rgba(${G.flashC},${G.flash})`;ctx.fillRect(0,0,cw,ch);G.flash=Math.max(0,G.flash-dtReal*2.2)}
+if(S.accelGraphics)renderLightingPass(now,cam,shx,shy,vx0,vy0,vx1,vy1,tx0,ty0,tx1,ty1);else clearLightingPass()}
 function renderMinimap(){const wrap=$("minimapWrap");if(!S.minimap){wrap.hidden=true;return}wrap.hidden=false;
 mmx.imageSmoothingEnabled=false;mmx.fillStyle="#0e2740";mmx.fillRect(0,0,168,118);
 const msx=168/(G.W*T),msy=118/(G.H*T);
@@ -3404,7 +3487,7 @@ function renderSettings(){const p=$("settingsPanel"),sw=(k,label)=>`<div class="
 p.innerHTML=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 22px"><div>
 <div class="setRow"><label>Entity cap <span class="num" id="capVal" style="color:var(--gold2)">${S.cap}</span></label><input type="range" id="capSlider" min="200" max="1600" step="100" value="${S.cap}" style="width:110px"></div>
 <div class="setRow"><label>Particle quality</label><select data-set="quality">${["auto","low","med","high"].map(q=>`<option value="${q}" ${S.quality===q?"selected":""}>${q[0].toUpperCase()+q.slice(1)}</option>`).join("")}</select></div>
-${sw("autosave","Autosave every 45s")}${sw("shake","Screen shake")}${sw("blur","Glass blur (UI)")}${sw("clouds","Cloud shadows")}${sw("night","Day / night")}${sw("seasons","Seasons & year cycle")}${sw("weather","Rain & snow")}</div>
+${sw("autosave","Autosave every 45s")}${sw("shake","Screen shake")}${sw("blur","Glass blur (UI)")}${sw("clouds","Cloud shadows")}${sw("night","Day / night")}${sw("seasons","Seasons & year cycle")}${sw("weather","Rain & snow")}${sw("accelGraphics","Accelerated Graphics")}</div>
 <div>${sw("borders","Kingdom borders")}${sw("fronts","War front lines")}${sw("arcs","War / alliance arcs")}${sw("kings","King crowns & names")}${sw("names","Village names")}${sw("minimap","Minimap")}
 <div class="setRow"><label>World</label><span class="num" style="font-size:10px;color:var(--cyan)">${G.W}×${G.H} · ${(ARCHS.find(a=>a[0]===G.archetype)||["","?"])[1]} · ${(CLIMATES.find(c=>c[0]===G.climate)||["","?"])[1]}</span></div>
 <div class="setRow" style="gap:6px"><button class="abtn danger" id="newWorldBtn" style="flex:1.4">${svg("globe")} Forge New World</button><button class="abtn" id="saveBtn">${svg("save")} Save</button><button class="abtn" id="loadBtn">${svg("load")} Load</button></div>
@@ -3421,7 +3504,7 @@ ${sw("autosave","Autosave every 45s")}${sw("shake","Screen shake")}${sw("blur","
 const cs=$("capSlider");cs.style.setProperty("--p",((S.cap-200)/1400*100)+"%");
 cs.addEventListener("input",()=>{S.cap=+cs.value;$("capVal").textContent=S.cap;cs.style.setProperty("--p",((S.cap-200)/1400*100)+"%");saveSettings()});
 p.querySelectorAll("[data-set]").forEach(el=>el.addEventListener("change",()=>{const k=el.dataset.set;S[k]=el.type==="checkbox"?el.checked:el.value;
-if(k==="blur")document.body.classList.toggle("noblur",!S.blur);if(k==="minimap")renderMinimap();saveSettings();AU.click()}));
+if(k==="blur")document.body.classList.toggle("noblur",!S.blur);if(k==="minimap")renderMinimap();if(k==="accelGraphics"){refreshAcceleratedCaches(S.accelGraphics);if(!S.accelGraphics)clearLightingPass();render(0)}saveSettings();AU.click()}));
 $("newWorldBtn").addEventListener("click",openForge);
 $("saveBtn").addEventListener("click",()=>saveWorld(false));$("loadBtn").addEventListener("click",loadWorld);
 $("speciesAdd").addEventListener("click",()=>{try{addCustomSpecies($("speciesName").value,$("speciesDiet").value,+$("speciesResilience").value/100);$("speciesName").value="";renderSettings();renderTools();toast("paw","Custom species added to the Creatures tab.","var(--green)")}catch(e){toast("paw",e.message,"var(--amber)") }});
@@ -3848,8 +3931,8 @@ accSide+=dtReal;if(accSide>=(G.skip?2:1)){accSide=0;const sp=$("sidePanel");
 if(!sp.hidden&&!sp.matches(":hover")&&!sp.contains(document.activeElement))renderSide();
 const cp=$("controlPanel");if(G.tab==="control"&&!cp.hidden){if(G.skip)updateCtlLive();else if(G.ctlDirty&&!cp.matches(":hover")&&!cp.contains(document.activeElement))renderControl();else updateCtlLive()}}
 accSave+=dtReal;if(accSave>=45){accSave=0;if(S.autosave&&!G.paused&&!G.skip&&G.time>90)saveWorld(true)}}
-function init(){cv=$("cv");ctx=cv.getContext("2d",{alpha:false,desynchronized:true});mm=$("minimap");mmx=mm.getContext("2d");
-makeTileSprites();resize();document.body.classList.toggle("noblur",!S.blur);buildToolbar();bindUI();bindInput();
+function init(){cv=$("cv");ctx=cv.getContext("2d",{alpha:false,desynchronized:true});lightCv=$("lightingCanvas");lightCtx=lightCv.getContext("2d");mm=$("minimap");mmx=mm.getContext("2d");
+makeTileSprites();if(S.accelGraphics)buildTileDetailCache();resize();document.body.classList.toggle("noblur",!S.blur);buildToolbar();bindUI();bindInput();
 genWorld((Math.random()*999999)|0,200,140);pfInit();seedChronicle();syncSim();updateHUD();renderMinimap();
 if(window.innerWidth<860){$("chronList").hidden=true;$("logCollapse").innerHTML=svg("chevD")}
 requestAnimationFrame(t=>{lastT=t;requestAnimationFrame(frame)});

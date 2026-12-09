@@ -8,6 +8,8 @@ Societies progress from Tribal through Medieval, Industrial, Modern, and Futuris
 
 GodForge is a static GitHub Pages game. Saves remain in the browser or can be transferred manually as files; account-based cross-session cloud saves require an authenticated backend and are not provided. Rendering uses the existing chunk-cached Canvas 2D engine with configurable entity caps; this release does not add WebGL or WebAssembly.
 
+The optional **Accelerated Graphics** setting adds a 4× procedural terrain micro-detail pass, supersampled structures, plus 2D lighting, bloom, and shadows. It is off by default; enabling or disabling it rebuilds or releases its detail caches immediately.
+
 ## Sea travel
 
 Coastal villages can cross water in every era. Tribal villages lash together log **rafts** to ferry settlers to nearby islands and to fish the shallows; harbor towns send **colonist galleons**, **fishing boats**, **merchant ships** and **raid longships**. Crews are real villagers taken from the settlement, and each boat is drawn with its passengers, a kingdom flag and a wake.
