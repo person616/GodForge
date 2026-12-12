@@ -427,7 +427,7 @@ const ROMAN=["I","II","III","IV","V","VI","VII","VIII","IX","X","XI","XII","XIII
 /* Calendar — a year now holds 365 days. YEAR (200 sim-ticks) keeps the old
    real-time pace per year, so days simply tick past 36.5x faster within the
    same year length: nothing about era, aging or climate timing changes. */
-const roman=n=>ROMAN[n-1]||String(n),DAYS_PER_YEAR=365,YEAR=200,DAY=YEAR/DAYS_PER_YEAR;
+const roman=n=>ROMAN[n-1]||String(n),DAYS_PER_YEAR=365,YEAR=200,DAY=YEAR/DAYS_PER_YEAR,LAVA_FLOW_MAX_TILES=48,LAVA_FLOW_DAYS=10,LAVA_COOL_DAYS=1,LAVA_ORE_CHANCE=.04;
 const SKIP_DURATION=6000;
 const curYear=()=>Math.floor(G.time/YEAR)+1,curDay=()=>Math.floor(G.time/DAY)+1,dayOfYear=()=>((curDay()-1)%DAYS_PER_YEAR)+1;
 
@@ -661,7 +661,7 @@ time:0,speed:1,paused:false,nextId:1,worldName:"",landCenter:{x:800,y:560},cam:{
 shake:0,flash:0,flashC:"255,255,255",tool:"inspect",tab:"create",brush:3,lastSpecies:"human",sel:null,hover:null,fps:60,lowMode:false,lowTimer:0,
 wind:{x:.6,y:.2},groups:{},lastSave:null,dirtyT:new Set(),dirtyB:new Set(),dirtyS:new Set(),undo:[],branches:[],causes:[],customSpecies:[],customBiomes:[],customEras:[],codex:[],pantheon:[],artifacts:[],skip:null,pickSlot:null,ctrl:{a:null,b:null},
 ctlDirty:true,deadCount:0,tornadoes:[],flood:new Map(),vUnits:new Map(),kSol:{},q:{done:{},seen:{}},qc:{},hist:[],wonders:[],cells:[],season:-1,dirQ:[],director:false,dirHold:0,accQuest:0,plague:null,omen:null,plagueSeq:0,scenario:"standard",archetype:"continents",climate:"temperate"};
-let cv,ctx,mm,mmx,dpr=1,cw=0,ch=0,oceanPattern=null,oceanPatC=null,lastSortT=0;
+let cv,ctx,mm,mmx,dpr=1,cw=0,ch=0,oceanPattern=null,oceanPatC=null,lastSortT=0,lightCv=null,lightCtx=null,lightDpr=1,lightVisible=false;
 const CHUNK=16,CHPX=CHUNK*T;
 const CH={list:[],nx:0,ny:0};
 let viewC=null,viewX=null,viewW=0,viewH=0,bakeEpoch=0,viewSig="",viewContent=-1,lastViewBuild=0;
@@ -2615,7 +2615,7 @@ const GOV_PEACE={democracy:.55,republic:.35,council:.15,citystate:.1,kingdom:0,f
 function govInfo(k){return GOVS.find(g=>g[0]===(k&&k.gov||"tribal"))||GOVS[0]}
 function govTitle(k){return govInfo(k)[2]}
 function pickGov(k){if(k.govLock)return k.govLock;const vs=G.villages.filter(v=>v.k===k.id);if(!vs.length)return k.gov||"tribal";
-let pop=0,wealth=0,happy=0,faith=0,temples=0,libs=0;
+let pop=0,wealth=0,happy=0,faith=0,temples=0,libs=0,zigs=0;
 for(const v of vs){pop+=v.pop;wealth+=v.wealth||0;happy+=v.happy;faith+=v.faith||0;
 for(const h of v.houses){if(h.type==="temple")temples++;else if(h.type==="library")libs++;else if(h.type==="ziggurat")zigs++}}
 pop/=vs.length;happy/=vs.length;faith/=vs.length;const e=k.techEra|0,rel=k.religion!=null,md=k.mods||civMods(k),kg=getKing(k),pref=kg&&ideaOf(kg)?ideaOf(kg).gov:null;

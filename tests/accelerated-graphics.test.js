@@ -27,3 +27,11 @@ test("accelerated detail caches are high resolution, layered under entities, and
   assert.match(page, /pixelScale=S\.accelGraphics\?3:1/);
   assert.match(page, /function rebuildStructureCacheMode\(\)\{structSpr\.clear\(\)/);
 });
+
+test("lighting canvases and lava flow constants are declared for strict-mode startup", () => {
+  assert.match(page, /let [^;\n]*\blightCv\b[^;\n]*\blightCtx\b[^;\n]*\blightDpr\b[^;\n]*\blightVisible\b/);
+  assert.match(page, /LAVA_FLOW_MAX_TILES\s*=\s*48/);
+  assert.match(page, /LAVA_FLOW_DAYS\s*=\s*10/);
+  assert.match(page, /LAVA_COOL_DAYS\s*=\s*1/);
+  assert.match(page, /LAVA_ORE_CHANCE\s*=\s*\.04/);
+});
